@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 
 const BASE = 'http://localhost:3000'
-const KEY = process.env.CHARGEN_API_KEY ?? ''
+/** Raw secret from Settings → API keys; must exist in DB for integration runs. */
+const KEY = process.env.CHARGEN_TEST_API_KEY ?? ''
 
 const runIntegration =
-  !!process.env.CHARGEN_API_KEY && process.env.RUN_API_INTEGRATION === '1'
+  !!process.env.CHARGEN_TEST_API_KEY && process.env.RUN_API_INTEGRATION === '1'
 
 describe.skipIf(!runIntegration)('GET /api/characters', () => {
   it('returns 401 without auth header', async () => {

@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server'
-import { eq } from 'drizzle-orm'
-import { verifyApiKey } from '@/lib/api-auth'
+import { and, eq } from 'drizzle-orm'
+import { resolveApiKeyContext, charactersInApiKeyScope } from '@/lib/api-auth'
 import { db, characters } from '@/db'
 
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!verifyApiKey(req)) {
+  const ctx = await resolveApiKeyContext(req)
+  if (!ctx) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -23,7 +24,7 @@ export async function GET(
       createdAt: characters.createdAt,
     })
     .from(characters)
-    .where(eq(characters.id, id))
+    .where(and(eq(characters.id, id), charactersInApiKeyScope(ctx)))
 
   if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   return NextResponse.json(row)

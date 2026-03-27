@@ -4,6 +4,8 @@ import {
   timestamp,
   jsonb,
   uuid,
+  boolean,
+  primaryKey,
 } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 
@@ -40,11 +42,6 @@ export const characters = pgTable('characters', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 })
 
-export const usersRelations = relations(users, ({ many }) => ({
-  projects: many(projects),
-  characters: many(characters),
-}))
-
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   user: one(users, { fields: [projects.userId], references: [users.id] }),
   characters: many(characters),
@@ -53,4 +50,55 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
 export const charactersRelations = relations(characters, ({ one }) => ({
   project: one(projects, { fields: [characters.projectId], references: [projects.id] }),
   user: one(users, { fields: [characters.userId], references: [users.id] }),
+}))
+
+export const userApiKeys = pgTable('user_api_keys', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name'),
+  tokenHash: text('token_hash').notNull().unique(),
+  prefix: text('prefix').notNull(),
+  scopeAllProjects: boolean('scope_all_projects').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  lastUsedAt: timestamp('last_used_at'),
+})
+
+export const userApiKeyProjects = pgTable(
+  'user_api_key_projects',
+  {
+    apiKeyId: uuid('api_key_id')
+      .notNull()
+      .references(() => userApiKeys.id, { onDelete: 'cascade' }),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.apiKeyId, table.projectId] })]
+)
+
+export const userApiKeysRelations = relations(userApiKeys, ({ one, many }) => ({
+  user: one(users, { fields: [userApiKeys.userId], references: [users.id] }),
+  projects: many(userApiKeyProjects),
+}))
+
+export const userApiKeyProjectsRelations = relations(
+  userApiKeyProjects,
+  ({ one }) => ({
+    apiKey: one(userApiKeys, {
+      fields: [userApiKeyProjects.apiKeyId],
+      references: [userApiKeys.id],
+    }),
+    project: one(projects, {
+      fields: [userApiKeyProjects.projectId],
+      references: [projects.id],
+    }),
+  })
+)
+
+export const usersRelations = relations(users, ({ many }) => ({
+  projects: many(projects),
+  characters: many(characters),
+  apiKeys: many(userApiKeys),
 }))

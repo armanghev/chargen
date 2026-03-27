@@ -1,8 +1,11 @@
 import { auth } from '@clerk/nextjs/server'
-import { eq, and } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import JSZip from 'jszip'
 import { db, characters } from '@/db'
-import { verifyApiKey } from '@/lib/api-auth'
+import {
+  resolveApiKeyContext,
+  charactersInApiKeyScope,
+} from '@/lib/api-auth'
 
 function slugify(str: string) {
   return str
@@ -18,8 +21,12 @@ export async function GET(
   const { id } = await params
   let character: typeof characters.$inferSelect | null = null
 
-  if (verifyApiKey(req)) {
-    const [row] = await db.select().from(characters).where(eq(characters.id, id))
+  const apiCtx = await resolveApiKeyContext(req)
+  if (apiCtx) {
+    const [row] = await db
+      .select()
+      .from(characters)
+      .where(and(eq(characters.id, id), charactersInApiKeyScope(apiCtx)))
     character = row ?? null
   } else {
     const { userId } = await auth()

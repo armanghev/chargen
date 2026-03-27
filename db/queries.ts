@@ -1,5 +1,12 @@
-import { eq, and, desc, sql } from 'drizzle-orm'
-import { db, projects, characters, users } from './index'
+import { eq, and, desc, inArray, sql } from 'drizzle-orm'
+import {
+  db,
+  projects,
+  characters,
+  users,
+  userApiKeys,
+  userApiKeyProjects,
+} from './index'
 
 export async function upsertUser(id: string, email: string) {
   await db.insert(users).values({ id, email }).onConflictDoUpdate({
@@ -101,4 +108,57 @@ export async function getAllCharactersByUser(userId: string) {
     .from(characters)
     .where(eq(characters.userId, userId))
     .orderBy(desc(characters.createdAt))
+}
+
+export async function listUserApiKeysWithScope(userId: string) {
+  const keys = await db
+    .select({
+      id: userApiKeys.id,
+      name: userApiKeys.name,
+      prefix: userApiKeys.prefix,
+      scopeAllProjects: userApiKeys.scopeAllProjects,
+      createdAt: userApiKeys.createdAt,
+      lastUsedAt: userApiKeys.lastUsedAt,
+    })
+    .from(userApiKeys)
+    .where(eq(userApiKeys.userId, userId))
+    .orderBy(desc(userApiKeys.createdAt))
+
+  const scopedKeyIds = keys
+    .filter((k) => !k.scopeAllProjects)
+    .map((k) => k.id)
+  if (scopedKeyIds.length === 0) {
+    return keys.map((k) => ({
+      ...k,
+      scopedProjects: [] as { id: string; name: string }[],
+    }))
+  }
+
+  const links = await db
+    .select({
+      apiKeyId: userApiKeyProjects.apiKeyId,
+      projectId: projects.id,
+      projectName: projects.name,
+    })
+    .from(userApiKeyProjects)
+    .innerJoin(projects, eq(userApiKeyProjects.projectId, projects.id))
+    .where(inArray(userApiKeyProjects.apiKeyId, scopedKeyIds))
+
+  const byKey = new Map<string, { id: string; name: string }[]>()
+  for (const l of links) {
+    const arr = byKey.get(l.apiKeyId) ?? []
+    arr.push({ id: l.projectId, name: l.projectName })
+    byKey.set(l.apiKeyId, arr)
+  }
+
+  return keys.map((k) => ({
+    ...k,
+    scopedProjects: k.scopeAllProjects ? [] : (byKey.get(k.id) ?? []),
+  }))
+}
+
+export async function deleteUserApiKey(apiKeyId: string, userId: string) {
+  await db
+    .delete(userApiKeys)
+    .where(and(eq(userApiKeys.id, apiKeyId), eq(userApiKeys.userId, userId)))
 }
