@@ -3,7 +3,8 @@ import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 const isPublicRoute = createRouteMatcher([
   '/sign-in(.*)',
   '/sign-up(.*)',
-  '/api/characters(.*)', // API uses its own bearer token auth
+  '/api/webhooks(.*)',
+  '/api/characters(.*)', // bearer or Clerk session where implemented
 ])
 
 export default clerkMiddleware(async (auth, req) => {

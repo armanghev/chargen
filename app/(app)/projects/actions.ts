@@ -1,0 +1,35 @@
+'use server'
+
+import { auth } from '@clerk/nextjs/server'
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import {
+  createProject,
+  deleteProject,
+  getCharactersByProject,
+} from '@/db/queries'
+import { deleteFromR2 } from '@/lib/r2'
+
+export async function createProjectAction(formData: FormData) {
+  const { userId } = await auth()
+  if (!userId) redirect('/sign-in')
+
+  const name = formData.get('name') as string
+  const description = formData.get('description') as string | undefined
+
+  if (!name?.trim()) throw new Error('Project name is required')
+
+  await createProject(userId, name.trim(), description?.trim() || undefined)
+  revalidatePath('/projects')
+}
+
+export async function deleteProjectAction(projectId: string) {
+  const { userId } = await auth()
+  if (!userId) redirect('/sign-in')
+
+  const chars = await getCharactersByProject(projectId, userId)
+  await Promise.all(chars.map((c) => deleteFromR2(c.r2Key)))
+
+  await deleteProject(projectId, userId)
+  revalidatePath('/projects')
+}
