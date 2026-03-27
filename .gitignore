@@ -47,4 +47,5 @@ next-env.d.ts
 # editors
 .claude
 .agents
+.cursor/
 .vscode
