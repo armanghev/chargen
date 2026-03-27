@@ -2,9 +2,32 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { CharacterActions } from '@/components/character-actions'
 import { CharacterVariantForm } from '@/components/character-variant-form'
+
+const SLIDE_MS = 320
+const SLIDE_EASE = 'cubic-bezier(0.25, 1, 0.5, 1)'
+
+function slideDirection(from: number, to: number, total: number): 1 | -1 {
+  const forward = (from + 1) % total === to
+  if (forward) return 1
+  const backward = (from - 1 + total) % total === to
+  if (backward) return -1
+  const diff = (to - from + total) % total
+  return diff <= total / 2 ? 1 : -1
+}
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setReduced(mq.matches)
+    const fn = () => setReduced(mq.matches)
+    mq.addEventListener('change', fn)
+    return () => mq.removeEventListener('change', fn)
+  }, [])
+  return reduced
+}
 
 export type CharacterFamilyMember = {
   id: string
@@ -32,29 +55,71 @@ export function CharacterFamilyGallery({
   initialSelectedId,
   removeBgEnabled,
 }: Props) {
-  const router = useRouter()
   const galleryRef = useRef<HTMLDivElement>(null)
-  const wheelAccum = useRef(0)
-  const touchStartX = useRef<number | null>(null)
+  const pointerStartX = useRef<number | null>(null)
+  const animating = useRef(false)
+  const prefersReducedMotion = usePrefersReducedMotion()
   const [index, setIndex] = useState(() => {
     const i = members.findIndex((m) => m.id === initialSelectedId)
     return i >= 0 ? i : 0
   })
+  type SlideState = { from: number; to: number; dir: 1 | -1 }
+  const [slide, setSlide] = useState<SlideState | null>(null)
+  const [slideEntered, setSlideEntered] = useState(false)
+
+  const membersKey = useMemo(() => members.map((m) => m.id).join(','), [members])
+  const [mainPortraitLoaded, setMainPortraitLoaded] = useState(false)
+  const familyPrefetchKeyRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    setMainPortraitLoaded(false)
+    familyPrefetchKeyRef.current = null
+  }, [membersKey])
+
+  const onMainPortraitLoad = useCallback(() => {
+    setMainPortraitLoaded(true)
+  }, [])
 
   useEffect(() => {
     const i = members.findIndex((m) => m.id === initialSelectedId)
-    if (i >= 0) setIndex(i)
+    if (i < 0) return
+    setIndex((prev) => {
+      if (prev === i) return prev
+      setSlide(null)
+      animating.current = false
+      return i
+    })
   }, [initialSelectedId, members])
 
+  // Keep the URL in sync for sharing/bookmarks without router.replace — that would
+  // soft-navigate and refetch RSC payloads for each /characters/[id] route even though
+  // this page already loaded the full family on the first request.
   useEffect(() => {
     const id = members[index]?.id
-    if (!id || id === initialSelectedId) return
-    router.replace(`/projects/${projectId}/characters/${id}`, { scroll: false })
-  }, [index, members, projectId, router, initialSelectedId])
+    if (!id) return
+    const path = `/projects/${projectId}/characters/${id}`
+    if (typeof window === 'undefined') return
+    if (window.location.pathname === path) return
+    window.history.replaceState(window.history.state, '', path)
+  }, [index, members, projectId])
 
   const selected = members[index] ?? members[0]
   const total = members.length
   const hasNav = total > 1
+
+  useEffect(() => {
+    if (!mainPortraitLoaded || total <= 1) return
+    const key = [...members]
+      .map((m) => m.id)
+      .sort()
+      .join(',')
+    if (familyPrefetchKeyRef.current === key) return
+    familyPrefetchKeyRef.current = key
+    for (const m of members) {
+      const img = new Image()
+      img.src = m.imageUrl
+    }
+  }, [mainPortraitLoaded, members, total])
 
   const parent = useMemo(() => {
     if (!selected?.parentCharacterId) return null
@@ -62,12 +127,80 @@ export function CharacterFamilyGallery({
   }, [members, selected])
 
   const goPrev = useCallback(() => {
-    setIndex((i) => (i - 1 + total) % total)
-  }, [total])
+    if (!hasNav || animating.current) return
+    if (prefersReducedMotion) {
+      setIndex((i) => (i - 1 + total) % total)
+      return
+    }
+    animating.current = true
+    setIndex((i) => {
+      const next = (i - 1 + total) % total
+      setSlide({ from: i, to: next, dir: slideDirection(i, next, total) })
+      return next
+    })
+  }, [hasNav, total, prefersReducedMotion])
 
   const goNext = useCallback(() => {
-    setIndex((i) => (i + 1) % total)
-  }, [total])
+    if (!hasNav || animating.current) return
+    if (prefersReducedMotion) {
+      setIndex((i) => (i + 1) % total)
+      return
+    }
+    animating.current = true
+    setIndex((i) => {
+      const next = (i + 1) % total
+      setSlide({ from: i, to: next, dir: slideDirection(i, next, total) })
+      return next
+    })
+  }, [hasNav, total, prefersReducedMotion])
+
+  /** In-family navigation without Next.js routing (avoids RSC fetches). Returns true if handled client-side. */
+  const navigateToFamilyMember = useCallback(
+    (targetId: string) => {
+      const targetIdx = members.findIndex((m) => m.id === targetId)
+      if (targetIdx < 0) return false
+      if (animating.current) return false
+      setIndex((currentIdx) => {
+        if (targetIdx === currentIdx) return currentIdx
+        if (prefersReducedMotion) {
+          return targetIdx
+        }
+        animating.current = true
+        setSlide({
+          from: currentIdx,
+          to: targetIdx,
+          dir: slideDirection(currentIdx, targetIdx, total),
+        })
+        return targetIdx
+      })
+      return true
+    },
+    [members, total, prefersReducedMotion]
+  )
+
+  useEffect(() => {
+    if (!slide || prefersReducedMotion) {
+      setSlideEntered(false)
+      return
+    }
+    setSlideEntered(false)
+    let raf1 = 0
+    let raf2 = 0
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setSlideEntered(true))
+    })
+    return () => {
+      cancelAnimationFrame(raf1)
+      cancelAnimationFrame(raf2)
+    }
+  }, [slide, prefersReducedMotion])
+
+  const onSlideTransitionEnd = useCallback(() => {
+    if (!slide) return
+    animating.current = false
+    setSlide(null)
+    setSlideEntered(false)
+  }, [slide])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -85,53 +218,43 @@ export function CharacterFamilyGallery({
     return () => window.removeEventListener('keydown', onKey)
   }, [hasNav, goPrev, goNext])
 
-  const WHEEL_THRESHOLD = 72
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!hasNav || e.button !== 0) return
+      if ((e.target as HTMLElement).closest('button')) return
+      pointerStartX.current = e.clientX
+      e.currentTarget.setPointerCapture(e.pointerId)
+    },
+    [hasNav]
+  )
 
-  useEffect(() => {
-    const el = galleryRef.current
-    if (!el || !hasNav) return
-
-    function onWheel(e: WheelEvent) {
-      const raw =
-        Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
-      if (raw === 0) return
-      e.preventDefault()
-      const prev = wheelAccum.current
-      let next = prev + raw
-      if (prev !== 0 && Math.sign(prev) !== 0 && Math.sign(raw) !== 0) {
-        if (Math.sign(prev) !== Math.sign(raw)) next = raw
+  const onPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (pointerStartX.current == null) return
+      const dx = e.clientX - pointerStartX.current
+      pointerStartX.current = null
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      } catch {
+        /* already released */
       }
-      wheelAccum.current = next
-      while (wheelAccum.current >= WHEEL_THRESHOLD) {
-        wheelAccum.current -= WHEEL_THRESHOLD
-        goNext()
-      }
-      while (wheelAccum.current <= -WHEEL_THRESHOLD) {
-        wheelAccum.current += WHEEL_THRESHOLD
-        goPrev()
-      }
-    }
-
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [hasNav, goPrev, goNext])
-
-  const onTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0]?.clientX ?? null
-  }, [])
-
-  const onTouchEnd = useCallback(
-    (e: React.TouchEvent) => {
-      if (!hasNav || touchStartX.current == null) return
-      const x = e.changedTouches[0]?.clientX
-      if (x == null) return
-      const dx = x - touchStartX.current
-      touchStartX.current = null
       if (Math.abs(dx) < 48) return
       if (dx > 0) goPrev()
       else goNext()
     },
-    [hasNav, goPrev, goNext]
+    [goPrev, goNext]
+  )
+
+  const onPointerCancel = useCallback(() => {
+    pointerStartX.current = null
+  }, [])
+
+  const transitionStyle = useMemo(
+    () =>
+      prefersReducedMotion
+        ? undefined
+        : ({ transition: `transform ${SLIDE_MS}ms ${SLIDE_EASE}` } as const),
+    [prefersReducedMotion]
   )
 
   if (!selected) {
@@ -139,6 +262,24 @@ export function CharacterFamilyGallery({
   }
 
   const traits = selected.traits
+
+  const outgoingTransform =
+    slide && !prefersReducedMotion
+      ? slideEntered
+        ? slide.dir === 1
+          ? 'translateX(-100%)'
+          : 'translateX(100%)'
+        : 'translateX(0)'
+      : undefined
+
+  const incomingTransform =
+    slide && !prefersReducedMotion
+      ? slideEntered
+        ? 'translateX(0)'
+        : slide.dir === 1
+          ? 'translateX(100%)'
+          : 'translateX(-100%)'
+      : undefined
 
   return (
     <div>
@@ -162,24 +303,67 @@ export function CharacterFamilyGallery({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
         <div
           ref={galleryRef}
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-          className="relative aspect-square rounded-2xl overflow-hidden bg-neutral-800"
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          className="relative aspect-square rounded-2xl overflow-hidden bg-neutral-800 touch-pan-y"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            key={selected.id}
-            src={selected.imageUrl}
-            alt={selected.name}
-            className="w-full h-full object-cover pointer-events-none select-none"
-          />
+          {slide && !prefersReducedMotion ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div
+                className="absolute inset-0 z-0"
+                style={{
+                  transform: outgoingTransform,
+                  ...transitionStyle,
+                }}
+                onTransitionEnd={(e) => {
+                  if (e.propertyName !== 'transform') return
+                  onSlideTransitionEnd()
+                }}
+              >
+                <img
+                  src={members[slide.from]!.imageUrl}
+                  alt={members[slide.from]!.name}
+                  onLoad={onMainPortraitLoad}
+                  className="w-full h-full object-cover pointer-events-none select-none"
+                />
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div
+                className="absolute inset-0 z-1"
+                style={{
+                  transform: incomingTransform,
+                  ...transitionStyle,
+                }}
+              >
+                <img
+                  src={members[slide.to]!.imageUrl}
+                  alt={members[slide.to]!.name}
+                  onLoad={onMainPortraitLoad}
+                  className="w-full h-full object-cover pointer-events-none select-none"
+                />
+              </div>
+            </>
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              key={selected.id}
+              src={selected.imageUrl}
+              alt={selected.name}
+              onLoad={onMainPortraitLoad}
+              fetchPriority="high"
+              className="w-full h-full object-cover pointer-events-none select-none"
+            />
+          )}
 
           {hasNav && (
             <>
               <button
                 type="button"
                 onClick={goPrev}
-                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white border border-white/15 hover:bg-black/75 transition-colors shadow-lg"
+                disabled={!!slide}
+                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white border border-white/15 hover:bg-black/75 transition-colors shadow-lg disabled:opacity-40 disabled:pointer-events-none"
                 aria-label="Previous portrait (loops)"
               >
                 <span className="text-lg leading-none" aria-hidden>
@@ -189,7 +373,8 @@ export function CharacterFamilyGallery({
               <button
                 type="button"
                 onClick={goNext}
-                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white border border-white/15 hover:bg-black/75 transition-colors shadow-lg"
+                disabled={!!slide}
+                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white border border-white/15 hover:bg-black/75 transition-colors shadow-lg disabled:opacity-40 disabled:pointer-events-none"
                 aria-label="Next portrait (loops)"
               >
                 <span className="text-lg leading-none" aria-hidden>
@@ -198,7 +383,7 @@ export function CharacterFamilyGallery({
               </button>
               <div
                 className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-black/55 text-xs text-neutral-200 border border-white/10 tabular-nums"
-                title="Scroll or swipe to move; wraps from last to first"
+                title="Drag horizontally or use buttons; wraps from last to first"
               >
                 {index + 1} / {total}
               </div>
@@ -208,18 +393,32 @@ export function CharacterFamilyGallery({
 
         <div className="space-y-6 min-w-0">
           <div>
+            <div className="flex items-end gap-2">
             <h1 className="text-3xl font-bold text-white">{selected.name}</h1>
             {parent && (
               <p className="text-sm text-amber-200/90 mt-2">
                 Variant of{' '}
-                <Link
+                <a
                   href={`/projects/${projectId}/characters/${parent.id}`}
                   className="underline hover:text-amber-100"
+                  onClick={(e) => {
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.altKey ||
+                      e.button !== 0
+                    ) {
+                      return
+                    }
+                    if (navigateToFamilyMember(parent.id)) e.preventDefault()
+                  }}
                 >
                   {parent.name}
-                </Link>
+                </a>
               </p>
             )}
+            </div>
             <div className="flex flex-wrap gap-2 mt-3">
               {traits.map((t) => (
                 <span
