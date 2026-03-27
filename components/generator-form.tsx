@@ -1,20 +1,126 @@
 'use client'
 
-import { useState } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type RefObject,
+} from 'react'
 import { toast } from 'sonner'
 import {
   generateSimpleAction,
   generateAdvancedAction,
   type GenerateResult,
   type ModelKey,
+  type ReferenceImagePayload,
 } from '@/app/(app)/projects/[id]/generate/actions'
+import { modelSupportsReferenceImages } from '@/lib/gemini'
 import { CharacterResult } from './character-result'
+
+const MAX_REFERENCE_IMAGES = 3
+/** Must match server `MAX_REFERENCE_BYTES` in generate/actions.ts */
+const MAX_REFERENCE_FILE_BYTES = 2 * 1024 * 1024
+
+type ReferenceItem = { id: string; file: File; previewUrl: string }
+
+function readFileAsDataURL(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader()
+    fr.onload = () => resolve(fr.result as string)
+    fr.onerror = () => reject(fr.error)
+    fr.readAsDataURL(file)
+  })
+}
+
+async function referenceItemsToPayloads(
+  items: ReferenceItem[]
+): Promise<ReferenceImagePayload[]> {
+  const out: ReferenceImagePayload[] = []
+  for (const item of items) {
+    const dataUrl = await readFileAsDataURL(item.file)
+    const comma = dataUrl.indexOf(',')
+    const dataBase64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl
+    const mimeType = item.file.type || 'image/jpeg'
+    out.push({ mimeType, dataBase64 })
+  }
+  return out
+}
 
 const MODEL_OPTIONS: { key: ModelKey; label: string; description: string }[] = [
   { key: 'flash', label: 'Flash', description: 'Fast & cheap' },
   { key: 'standard', label: 'Standard', description: 'Balanced' },
   { key: 'pro', label: 'Pro', description: 'Highest quality' },
 ]
+
+function ReferenceImagesBlock({
+  references,
+  fileInputRef,
+  onPickFiles,
+  onFilesChange,
+  onRemove,
+}: {
+  references: ReferenceItem[]
+  fileInputRef: RefObject<HTMLInputElement | null>
+  onPickFiles: () => void
+  onFilesChange: (e: ChangeEvent<HTMLInputElement>) => void
+  onRemove: (id: string) => void
+}) {
+  return (
+    <div className="space-y-2 pt-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-sm text-neutral-400">
+          Reference images{' '}
+          <span className="text-neutral-500 font-normal">(optional)</span>
+        </span>
+        <p className="text-xs text-neutral-500">
+          Up to 3 · max 2 MB each · References need Flash or Pro (not Standard)
+        </p>
+      </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/jpg,image/webp,image/heic,image/heif"
+        multiple
+        className="hidden"
+        onChange={onFilesChange}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        {references.map((r) => (
+          <div
+            key={r.id}
+            className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-700 bg-neutral-900"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
+            <img
+              src={r.previewUrl}
+              alt=""
+              className="h-full w-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={() => onRemove(r.id)}
+              className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded bg-black/60 text-xs text-white hover:bg-black/80"
+              aria-label="Remove reference"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+        {references.length < MAX_REFERENCE_IMAGES && (
+          <button
+            type="button"
+            onClick={onPickFiles}
+            className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-neutral-600 text-[10px] text-neutral-500 hover:border-neutral-500 hover:text-neutral-400"
+          >
+            <span className="text-lg leading-none">+</span>
+            Add
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export function GeneratorForm({ projectId }: { projectId: string }) {
   const [mode, setMode] = useState<'simple' | 'advanced'>('simple')
@@ -26,21 +132,86 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
   const [charName, setCharName] = useState('')
   const [traitsRaw, setTraitsRaw] = useState('')
   const [modelKey, setModelKey] = useState<ModelKey>('flash')
+  const [references, setReferences] = useState<ReferenceItem[]>([])
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const referencesRef = useRef(references)
+  referencesRef.current = references
+
+  useEffect(() => {
+    return () => {
+      for (const r of referencesRef.current) {
+        URL.revokeObjectURL(r.previewUrl)
+      }
+    }
+  }, [])
+
+  function addReferenceFiles(fileList: FileList | null) {
+    if (!fileList?.length) return
+    const toAdd: ReferenceItem[] = []
+    for (const file of Array.from(fileList)) {
+      if (references.length + toAdd.length >= MAX_REFERENCE_IMAGES) {
+        toast.error(`You can add at most ${MAX_REFERENCE_IMAGES} reference images`)
+        break
+      }
+      if (!file.type.startsWith('image/')) {
+        toast.error(`${file.name} is not a supported image`)
+        continue
+      }
+      if (file.size > MAX_REFERENCE_FILE_BYTES) {
+        toast.error(`${file.name} is too large (max 2 MB each)`)
+        continue
+      }
+      toAdd.push({
+        id: crypto.randomUUID(),
+        file,
+        previewUrl: URL.createObjectURL(file),
+      })
+    }
+    if (!toAdd.length) return
+    if (mode === 'advanced' && modelKey === 'standard') {
+      setModelKey('flash')
+      toast.message('Switched to Flash — reference images need Flash or Pro')
+    }
+    setReferences((prev) => [...prev, ...toAdd])
+  }
+
+  function removeReference(id: string) {
+    setReferences((prev) => {
+      const item = prev.find((x) => x.id === id)
+      if (item) URL.revokeObjectURL(item.previewUrl)
+      return prev.filter((x) => x.id !== id)
+    })
+  }
 
   async function handleGenerate() {
     setLoading(true)
     setResult(null)
     try {
       let res: GenerateResult
+      const refPayloads =
+        references.length > 0
+          ? await referenceItemsToPayloads(references)
+          : undefined
       if (mode === 'simple') {
         if (!description.trim()) {
           toast.error('Enter a description')
           return
         }
-        res = await generateSimpleAction(projectId, description.trim())
+        res = await generateSimpleAction(
+          projectId,
+          description.trim(),
+          refPayloads
+        )
       } else {
         if (!imagePrompt.trim() || !charName.trim()) {
           toast.error('Prompt and name are required')
+          return
+        }
+        if (
+          refPayloads?.length &&
+          !modelSupportsReferenceImages(modelKey)
+        ) {
+          toast.error('Reference images require Flash or Pro')
           return
         }
         res = await generateAdvancedAction(
@@ -48,7 +219,8 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
           imagePrompt.trim(),
           charName.trim(),
           traitsRaw,
-          modelKey
+          modelKey,
+          refPayloads
         )
       }
       setResult(res)
@@ -139,8 +311,18 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
                   <button
                     key={m.key}
                     type="button"
+                    disabled={
+                      references.length > 0 &&
+                      !modelSupportsReferenceImages(m.key)
+                    }
+                    title={
+                      references.length > 0 &&
+                      !modelSupportsReferenceImages(m.key)
+                        ? 'Reference images work with Flash or Pro only'
+                        : undefined
+                    }
                     onClick={() => setModelKey(m.key)}
-                    className={`p-2 rounded-lg border text-left transition-colors ${
+                    className={`p-2 rounded-lg border text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                       modelKey === m.key
                         ? 'border-indigo-500 bg-indigo-900/30'
                         : 'border-neutral-700 hover:border-neutral-600'
@@ -156,6 +338,17 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
             </div>
           </div>
         )}
+
+        <ReferenceImagesBlock
+          references={references}
+          fileInputRef={fileInputRef}
+          onPickFiles={() => fileInputRef.current?.click()}
+          onFilesChange={(e) => {
+            addReferenceFiles(e.target.files)
+            e.target.value = ''
+          }}
+          onRemove={removeReference}
+        />
 
         <button
           type="button"

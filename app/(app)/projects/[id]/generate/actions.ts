@@ -6,6 +6,7 @@ import {
   generateCharacter,
   generateCharacterAdvanced,
   type ModelKey,
+  type ReferenceImageInput,
 } from '@/lib/gemini'
 import { uploadToR2 } from '@/lib/r2'
 import { createCharacter, getProjectById } from '@/db/queries'
@@ -13,6 +14,50 @@ import { ensureClerkUserInDb } from '@/lib/ensure-clerk-user'
 import { revalidatePath } from 'next/cache'
 
 export type { ModelKey } from '@/lib/gemini'
+
+/** Client → server action: optional reference images (base64 without data-URL prefix). */
+export type ReferenceImagePayload = {
+  mimeType: string
+  dataBase64: string
+}
+
+const MAX_REFERENCE_IMAGES = 3
+/** Per image (decoded). Keep ≤ Next.js serverActions.bodySizeLimit after base64 + JSON. */
+const MAX_REFERENCE_BYTES = 2 * 1024 * 1024
+
+const ALLOWED_REFERENCE_MIMES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+])
+
+function parseReferencePayloads(
+  payloads: ReferenceImagePayload[] | undefined
+): ReferenceImageInput[] | undefined {
+  if (!payloads?.length) return undefined
+  if (payloads.length > MAX_REFERENCE_IMAGES) {
+    throw new Error(`At most ${MAX_REFERENCE_IMAGES} reference images.`)
+  }
+  const out: ReferenceImageInput[] = []
+  for (const p of payloads) {
+    const raw = (p.mimeType ?? '').toLowerCase()
+    const mime = raw === 'image/jpg' ? 'image/jpeg' : raw
+    if (!ALLOWED_REFERENCE_MIMES.has(mime)) {
+      throw new Error(`Unsupported reference image type: ${p.mimeType || 'unknown'}`)
+    }
+    const buf = Buffer.from(p.dataBase64, 'base64')
+    if (!buf.byteLength) {
+      throw new Error('Invalid or empty reference image.')
+    }
+    if (buf.byteLength > MAX_REFERENCE_BYTES) {
+      throw new Error('Each reference image must be 2 MB or smaller.')
+    }
+    out.push({ mimeType: mime, dataBase64: p.dataBase64 })
+  }
+  return out
+}
 
 export type GenerateResult = {
   /** Public HTTPS URL (R2); avoids multi-MB data URLs in server-action responses */
@@ -28,7 +73,8 @@ export type GenerateResult = {
 
 export async function generateSimpleAction(
   projectId: string,
-  description: string
+  description: string,
+  referencePayloads?: ReferenceImagePayload[]
 ): Promise<GenerateResult> {
   const { userId } = await auth()
   if (!userId) redirect('/sign-in')
@@ -36,7 +82,8 @@ export async function generateSimpleAction(
   const project = await getProjectById(projectId, userId)
   if (!project) throw new Error('Project not found')
 
-  const result = await generateCharacter(description, 'flash')
+  const referenceImages = parseReferencePayloads(referencePayloads)
+  const result = await generateCharacter(description, 'flash', referenceImages)
 
   const ext = result.mimeType.split('/')[1] ?? 'png'
   const r2Key = `characters/${userId}/${projectId}/draft/${Date.now()}.${ext}`
@@ -72,7 +119,8 @@ export async function generateAdvancedAction(
   imagePrompt: string,
   name: string,
   traitsRaw: string,
-  modelKey: ModelKey
+  modelKey: ModelKey,
+  referencePayloads?: ReferenceImagePayload[]
 ): Promise<GenerateResult> {
   const { userId } = await auth()
   if (!userId) redirect('/sign-in')
@@ -84,11 +132,13 @@ export async function generateAdvancedAction(
     .split(',')
     .map((t) => t.trim())
     .filter(Boolean)
+  const referenceImages = parseReferencePayloads(referencePayloads)
   const result = await generateCharacterAdvanced(
     imagePrompt,
     name,
     traits,
-    modelKey
+    modelKey,
+    referenceImages
   )
 
   const ext = result.mimeType.split('/')[1] ?? 'png'
