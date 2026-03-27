@@ -1,14 +1,19 @@
 'use client'
 
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
-import { deleteCharacterAction } from '@/app/(app)/projects/[id]/characters/[charId]/actions'
+import {
+  deleteCharacterAction,
+  removeBackgroundAction,
+} from '@/app/(app)/projects/[id]/characters/[charId]/actions'
 
 type Props = {
   charId: string
   projectId: string
   imageUrl: string
   charName: string
+  removeBgEnabled?: boolean
 }
 
 export function CharacterActions({
@@ -16,8 +21,10 @@ export function CharacterActions({
   projectId,
   imageUrl,
   charName,
+  removeBgEnabled = false,
 }: Props) {
   const router = useRouter()
+  const [removingBg, setRemovingBg] = useState(false)
   const apiUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/api/characters/${charId}`
 
   async function copyApiUrl() {
@@ -36,8 +43,52 @@ export function CharacterActions({
     }
   }
 
+  async function handleRemoveBackground() {
+    setRemovingBg(true)
+    try {
+      await removeBackgroundAction(charId, projectId)
+      toast.success('Background removed')
+      router.refresh()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to remove background')
+    } finally {
+      setRemovingBg(false)
+    }
+  }
+
   return (
     <div className="space-y-2">
+      {removeBgEnabled && (
+        <button
+          type="button"
+          onClick={handleRemoveBackground}
+          disabled={removingBg}
+          className="flex items-center gap-2 w-full px-4 py-2 bg-neutral-800 hover:bg-neutral-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-colors"
+        >
+          {removingBg ? (
+            <>
+              <svg className="animate-spin w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24">
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                />
+              </svg>
+              Removing background…
+            </>
+          ) : (
+            <>◇ Remove background</>
+          )}
+        </button>
+      )}
       <a
         href={imageUrl}
         download={`${charName}.png`}

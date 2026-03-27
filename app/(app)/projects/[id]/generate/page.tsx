@@ -35,7 +35,10 @@ export default async function GeneratePage({
 
       <h1 className="text-2xl font-bold text-white mb-8">Generate Character</h1>
 
-      <GeneratorForm projectId={project.id} />
+      <GeneratorForm
+        projectId={project.id}
+        removeBgEnabled={Boolean(process.env.REMOVE_BG_API_KEY)}
+      />
     </div>
   )
 }

@@ -122,7 +122,13 @@ function ReferenceImagesBlock({
   )
 }
 
-export function GeneratorForm({ projectId }: { projectId: string }) {
+export function GeneratorForm({
+  projectId,
+  removeBgEnabled = false,
+}: {
+  projectId: string
+  removeBgEnabled?: boolean
+}) {
   const [mode, setMode] = useState<'simple' | 'advanced'>('simple')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<GenerateResult | null>(null)
@@ -383,7 +389,14 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
 
       <div>
         {result ? (
-          <CharacterResult result={result} projectId={projectId} />
+          <CharacterResult
+            result={result}
+            projectId={projectId}
+            removeBgEnabled={removeBgEnabled}
+            onImageUrlUpdated={(url) =>
+              setResult((r) => (r ? { ...r, imageUrl: url } : null))
+            }
+          />
         ) : (
           <div className="aspect-square rounded-xl bg-neutral-900 border border-neutral-800 border-dashed flex items-center justify-center text-neutral-600 text-sm">
             Your character will appear here

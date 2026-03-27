@@ -1,14 +1,46 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
+import { toast } from 'sonner'
+import { useRouter } from 'next/navigation'
 import type { GenerateResult } from '@/app/(app)/projects/[id]/generate/actions'
+import { removeBackgroundAction } from '@/app/(app)/projects/[id]/characters/[charId]/actions'
 
 type Props = {
   result: GenerateResult
   projectId: string
+  removeBgEnabled?: boolean
+  /** Keeps the generate preview in sync after remove.bg replaces the image. */
+  onImageUrlUpdated?: (url: string) => void
 }
 
-export function CharacterResult({ result, projectId }: Props) {
+export function CharacterResult({
+  result,
+  projectId,
+  removeBgEnabled = false,
+  onImageUrlUpdated,
+}: Props) {
+  const router = useRouter()
+  const [removingBg, setRemovingBg] = useState(false)
+
+  async function handleRemoveBackground() {
+    setRemovingBg(true)
+    try {
+      const { imageUrl } = await removeBackgroundAction(
+        result.characterId,
+        projectId
+      )
+      onImageUrlUpdated?.(imageUrl)
+      toast.success('Background removed')
+      router.refresh()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to remove background')
+    } finally {
+      setRemovingBg(false)
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="relative aspect-square rounded-xl overflow-hidden bg-neutral-800">
@@ -38,6 +70,17 @@ export function CharacterResult({ result, projectId }: Props) {
       </div>
 
       <p className="text-sm text-emerald-400/90">Saved to this project.</p>
+
+      {removeBgEnabled && (
+        <button
+          type="button"
+          onClick={handleRemoveBackground}
+          disabled={removingBg}
+          className="block w-full py-2 bg-neutral-800 hover:bg-neutral-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium text-center transition-colors"
+        >
+          {removingBg ? 'Removing background…' : '◇ Remove background'}
+        </button>
+      )}
 
       <Link
         href={`/projects/${projectId}/characters/${result.characterId}`}

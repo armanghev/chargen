@@ -96,6 +96,7 @@ export default async function CharacterDetailPage({
             projectId={project.id}
             imageUrl={character.imageUrl}
             charName={character.name}
+            removeBgEnabled={Boolean(process.env.REMOVE_BG_API_KEY)}
           />
         </div>
       </div>

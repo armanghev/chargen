@@ -102,6 +102,20 @@ export async function deleteCharacter(id: string, userId: string) {
   return row
 }
 
+export async function updateCharacterImage(
+  id: string,
+  userId: string,
+  imageUrl: string,
+  r2Key: string
+) {
+  const [row] = await db
+    .update(characters)
+    .set({ imageUrl, r2Key })
+    .where(and(eq(characters.id, id), eq(characters.userId, userId)))
+    .returning()
+  return row ?? null
+}
+
 export async function getAllCharactersByUser(userId: string) {
   return db
     .select()
