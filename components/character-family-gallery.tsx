@@ -337,7 +337,7 @@ export function CharacterFamilyGallery({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start lg:items-stretch lg:min-h-0 lg:h-[calc(100dvh-11rem)]">
-        <div className="flex items-center justify-center min-h-0 lg:min-h-0 lg:h-full">
+        <div className="flex items-start justify-center min-h-0 lg:min-h-0 lg:h-full">
           <div
             ref={galleryRef}
             onPointerDown={onPointerDown}
@@ -504,7 +504,6 @@ export function CharacterFamilyGallery({
             key={selected.id}
             charId={selected.id}
             projectId={projectId}
-            imageUrl={selected.imageUrl}
             charName={selected.name}
             removeBgEnabled={removeBgEnabled}
             isVariant={selected.parentCharacterId != null}

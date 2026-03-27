@@ -13,7 +13,6 @@ import { DeleteCharacterConfirmModal } from '@/components/delete-character-confi
 type Props = {
   charId: string
   projectId: string
-  imageUrl: string
   charName: string
   removeBgEnabled?: boolean
   /** When true, copy and navigation after delete target variants */
@@ -27,7 +26,6 @@ type Props = {
 export function CharacterActions({
   charId,
   projectId,
-  imageUrl,
   charName,
   removeBgEnabled = false,
   isVariant = false,
@@ -119,8 +117,7 @@ export function CharacterActions({
         </button>
       )}
       <a
-        href={imageUrl}
-        download={`${charName}.png`}
+        href={`/api/characters/${charId}/download`}
         className="flex items-center gap-2 w-full px-4 py-2 bg-muted hover:bg-muted/80 border border-border text-foreground rounded-lg text-sm font-medium transition-colors"
       >
         ↓ Download Image
