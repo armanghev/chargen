@@ -2,6 +2,10 @@ import { GoogleGenerativeAI } from '@google/generative-ai'
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY ?? '')
 
+/** Image models can be slow; still bounded so the UI does not hang forever */
+const TEXT_REQUEST_MS = 90_000
+const IMAGE_REQUEST_MS = 180_000
+
 export type CharacterMetadata = {
   name: string
   traits: string[]
@@ -41,7 +45,7 @@ Character description: "${description}"
 
 Respond ONLY with valid JSON, no markdown.`
 
-  const result = await model.generateContent(prompt)
+  const result = await model.generateContent(prompt, { timeout: TEXT_REQUEST_MS })
   const text = result.response.text().trim()
 
   const json = text.replace(/^```json\n?/, '').replace(/\n?```$/, '')
@@ -55,11 +59,14 @@ export async function generateCharacterImage(
   const modelId = MODELS[modelKey]
   const model = genAI.getGenerativeModel({ model: modelId })
 
-  const result = await model.generateContent([
-    {
-      text: `Generate a portrait image: ${imagePrompt}`,
-    },
-  ])
+  const result = await model.generateContent(
+    [
+      {
+        text: `Generate a portrait image: ${imagePrompt}`,
+      },
+    ],
+    { timeout: IMAGE_REQUEST_MS }
+  )
 
   const response = result.response
   const parts = response.candidates?.[0]?.content?.parts ?? []

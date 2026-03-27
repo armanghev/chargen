@@ -21,14 +21,7 @@ export function CharacterResult({ result, projectId }: Props) {
   async function handleSave() {
     setSaving(true)
     try {
-      await saveCharacterAction(projectId, {
-        imageBase64: result.imageBase64,
-        mimeType: result.mimeType,
-        name: result.name,
-        traits: result.traits,
-        promptUsed: result.promptUsed,
-        modelUsed: result.modelUsed,
-      })
+      await saveCharacterAction(projectId, result)
       toast.success('Character saved!')
       setSaved(true)
       router.prefetch(`/projects/${projectId}`)

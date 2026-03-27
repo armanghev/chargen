@@ -9,6 +9,7 @@ import {
   getCharactersByProject,
 } from '@/db/queries'
 import { deleteFromR2 } from '@/lib/r2'
+import { ensureClerkUserInDb } from '@/lib/ensure-clerk-user'
 
 export async function createProjectAction(formData: FormData) {
   const { userId } = await auth()
@@ -19,6 +20,7 @@ export async function createProjectAction(formData: FormData) {
 
   if (!name?.trim()) throw new Error('Project name is required')
 
+  await ensureClerkUserInDb(userId)
   await createProject(userId, name.trim(), description?.trim() || undefined)
   revalidatePath('/projects')
 }

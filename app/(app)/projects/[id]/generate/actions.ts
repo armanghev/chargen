@@ -9,13 +9,15 @@ import {
 } from '@/lib/gemini'
 import { uploadToR2 } from '@/lib/r2'
 import { createCharacter, getProjectById } from '@/db/queries'
+import { ensureClerkUserInDb } from '@/lib/ensure-clerk-user'
 import { revalidatePath } from 'next/cache'
 
 export type { ModelKey } from '@/lib/gemini'
 
 export type GenerateResult = {
+  /** Public HTTPS URL (R2); avoids multi-MB data URLs in server-action responses */
   imageUrl: string
-  imageBase64: string
+  r2Key: string
   mimeType: string
   name: string
   traits: string[]
@@ -35,9 +37,13 @@ export async function generateSimpleAction(
 
   const result = await generateCharacter(description, 'flash')
 
+  const ext = result.mimeType.split('/')[1] ?? 'png'
+  const r2Key = `characters/${userId}/${projectId}/draft/${Date.now()}.${ext}`
+  const imageUrl = await uploadToR2(r2Key, result.imageBuffer, result.mimeType)
+
   return {
-    imageUrl: `data:${result.mimeType};base64,${result.imageBuffer.toString('base64')}`,
-    imageBase64: result.imageBuffer.toString('base64'),
+    imageUrl,
+    r2Key,
     mimeType: result.mimeType,
     name: result.name,
     traits: result.traits,
@@ -70,9 +76,13 @@ export async function generateAdvancedAction(
     modelKey
   )
 
+  const ext = result.mimeType.split('/')[1] ?? 'png'
+  const r2Key = `characters/${userId}/${projectId}/draft/${Date.now()}.${ext}`
+  const imageUrl = await uploadToR2(r2Key, result.imageBuffer, result.mimeType)
+
   return {
-    imageUrl: `data:${result.mimeType};base64,${result.imageBuffer.toString('base64')}`,
-    imageBase64: result.imageBuffer.toString('base64'),
+    imageUrl,
+    r2Key,
     mimeType: result.mimeType,
     name: result.name,
     traits: result.traits,
@@ -83,7 +93,7 @@ export async function generateAdvancedAction(
 
 export async function saveCharacterAction(
   projectId: string,
-  data: Omit<GenerateResult, 'imageUrl'>
+  data: GenerateResult
 ): Promise<{ id: string }> {
   const { userId } = await auth()
   if (!userId) redirect('/sign-in')
@@ -91,11 +101,12 @@ export async function saveCharacterAction(
   const project = await getProjectById(projectId, userId)
   if (!project) throw new Error('Project not found')
 
-  const ext = data.mimeType.split('/')[1] ?? 'png'
-  const r2Key = `characters/${userId}/${projectId}/${Date.now()}.${ext}`
-  const imageBuffer = Buffer.from(data.imageBase64, 'base64')
+  await ensureClerkUserInDb(userId)
 
-  const imageUrl = await uploadToR2(r2Key, imageBuffer, data.mimeType)
+  const keyPrefix = `characters/${userId}/${projectId}/`
+  if (!data.r2Key.startsWith(keyPrefix)) {
+    throw new Error('Invalid image reference')
+  }
 
   const character = await createCharacter({
     projectId,
@@ -104,8 +115,8 @@ export async function saveCharacterAction(
     traits: data.traits,
     promptUsed: data.promptUsed,
     modelUsed: data.modelUsed,
-    imageUrl,
-    r2Key,
+    imageUrl: data.imageUrl,
+    r2Key: data.r2Key,
   })
 
   revalidatePath(`/projects/${projectId}`)
