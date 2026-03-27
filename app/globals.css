@@ -13,6 +13,10 @@
   --primary: #3e2f20;
   --primary-foreground: #faf6f0;
   --ring: #7c6a5a;
+  /* Fable accent — wax-seal warmth, pairs with ink primary */
+  --accent: #9a4d2f;
+  --accent-hover: #7f3d26;
+  --accent-foreground: #faf6f0;
 }
 
 @theme inline {
@@ -27,7 +31,10 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-ring: var(--ring);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --font-sans: var(--font-syne), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), ui-serif, Georgia, serif;
 }
 
 body {
@@ -35,4 +42,100 @@ body {
   background: linear-gradient(180deg, #ebe3d6 0%, #e2d8c8 100%);
   background-color: var(--background);
   color: var(--foreground);
+}
+
+/* Landing — motion uses transform/opacity only; respect reduced motion */
+@keyframes landing-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1.25rem, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes landing-line-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes landing-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.landing-hero-line {
+  transform-origin: left center;
+  animation: landing-line-grow 1s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+
+.landing-float {
+  animation: landing-float 7s ease-in-out infinite;
+}
+
+.landing-reveal {
+  opacity: 0;
+  transform: translate3d(0, 1rem, 0);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.landing-hero-item {
+  opacity: 0;
+  animation: landing-fade-up 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.landing-delay-1 {
+  animation-delay: 0.08s;
+}
+.landing-delay-2 {
+  animation-delay: 0.18s;
+}
+.landing-delay-3 {
+  animation-delay: 0.28s;
+}
+.landing-delay-4 {
+  animation-delay: 0.38s;
+}
+.landing-delay-5 {
+  animation-delay: 0.48s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero-line {
+    animation: none;
+    transform: scaleX(1);
+  }
+
+  .landing-hero-item {
+    animation: none;
+    opacity: 1;
+  }
+
+  .landing-float {
+    animation: none;
+  }
+
+  .landing-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

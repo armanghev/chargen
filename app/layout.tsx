@@ -1,6 +1,6 @@
 import { ClerkProvider } from '@clerk/nextjs'
 import type { Metadata } from 'next'
-import { Syne } from 'next/font/google'
+import { Lora, Syne } from 'next/font/google'
 import { Toaster } from 'sonner'
 import './globals.css'
 
@@ -8,6 +8,12 @@ const syne = Syne({
   subsets: ['latin'],
   variable: '--font-syne',
   weight: ['400', '600', '700', '800'],
+})
+
+const lora = Lora({
+  subsets: ['latin'],
+  variable: '--font-lora',
+  weight: ['400', '500', '600', '700'],
 })
 
 export const metadata: Metadata = {
@@ -29,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         },
       }}
     >
-      <html lang="en" className={syne.variable}>
+      <html lang="en" className={`${syne.variable} ${lora.variable}`}>
         <body className="font-sans antialiased">
           {children}
           <Toaster richColors />
