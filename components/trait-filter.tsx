@@ -45,7 +45,7 @@ export function TraitFilter({
     <div>
       {allTraits.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-6">
-          <span className="text-xs text-neutral-500">Filter by trait:</span>
+          <span className="text-xs text-muted-foreground">Filter by trait:</span>
           {allTraits.map((t) => (
             <button
               key={t}
@@ -53,8 +53,8 @@ export function TraitFilter({
               onClick={() => toggleTrait(t)}
               className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                 activeTraits.includes(t)
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-neutral-800 text-neutral-400 hover:text-white'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted text-muted-foreground hover:text-foreground'
               }`}
             >
               {t}
@@ -65,7 +65,7 @@ export function TraitFilter({
             <button
               type="button"
               onClick={() => setActiveTraits([])}
-              className="text-xs text-neutral-500 hover:text-white transition-colors ml-1"
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors ml-1"
             >
               Clear all
             </button>
@@ -74,7 +74,7 @@ export function TraitFilter({
       )}
 
       {filtered.length === 0 ? (
-        <p className="text-center py-12 text-neutral-500 text-sm">
+        <p className="text-center py-12 text-muted-foreground text-sm">
           No characters match these traits
         </p>
       ) : (

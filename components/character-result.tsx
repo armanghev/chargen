@@ -43,7 +43,7 @@ export function CharacterResult({
 
   return (
     <div className="space-y-4">
-      <div className="relative aspect-square rounded-xl overflow-hidden bg-neutral-800">
+      <div className="relative aspect-square rounded-xl overflow-hidden bg-muted">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={result.imageUrl}
@@ -53,30 +53,30 @@ export function CharacterResult({
       </div>
 
       <div>
-        <h2 className="text-xl font-bold text-white">{result.name}</h2>
+        <h2 className="text-xl font-bold text-foreground">{result.name}</h2>
         <div className="flex flex-wrap gap-2 mt-2">
           {result.traits.map((t) => (
             <span
               key={t}
-              className="px-2 py-0.5 bg-indigo-900/50 border border-indigo-700 text-indigo-300 rounded-full text-xs"
+              className="px-2 py-0.5 bg-primary/10 border border-primary/35 text-foreground rounded-full text-xs"
             >
               {t}
             </span>
           ))}
         </div>
-        <p className="text-xs text-neutral-500 mt-3 line-clamp-3">
+        <p className="text-xs text-muted-foreground mt-3 line-clamp-3">
           {result.promptUsed}
         </p>
       </div>
 
-      <p className="text-sm text-emerald-400/90">Saved to this project.</p>
+      <p className="text-sm text-primary">Saved to this project.</p>
 
       {removeBgEnabled && (
         <button
           type="button"
           onClick={handleRemoveBackground}
           disabled={removingBg}
-          className="block w-full py-2 bg-neutral-800 hover:bg-neutral-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium text-center transition-colors"
+          className="block w-full py-2 bg-muted hover:bg-muted/80 border border-border disabled:opacity-50 text-foreground rounded-lg text-sm font-medium text-center transition-colors"
         >
           {removingBg ? 'Removing background…' : '◇ Remove background'}
         </button>
@@ -84,7 +84,7 @@ export function CharacterResult({
 
       <Link
         href={`/projects/${projectId}/characters/${result.characterId}`}
-        className="block w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium text-center transition-colors"
+        className="block w-full py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-sm font-medium text-center transition-colors"
       >
         Open character
       </Link>

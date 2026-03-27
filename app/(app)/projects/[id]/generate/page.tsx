@@ -18,22 +18,22 @@ export default async function GeneratePage({
 
   return (
     <div>
-      <div className="flex items-center gap-2 text-sm text-neutral-500 mb-6">
-        <Link href="/projects" className="hover:text-white transition-colors">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
+        <Link href="/projects" className="hover:text-foreground transition-colors">
           Projects
         </Link>
         <span>/</span>
         <Link
           href={`/projects/${project.id}`}
-          className="hover:text-white transition-colors"
+          className="hover:text-foreground transition-colors"
         >
           {project.name}
         </Link>
         <span>/</span>
-        <span className="text-neutral-300">Generate</span>
+        <span className="text-foreground/90">Generate</span>
       </div>
 
-      <h1 className="text-2xl font-bold text-white mb-8">Generate Character</h1>
+      <h1 className="text-2xl font-bold text-foreground mb-8">Generate Character</h1>
 
       <GeneratorForm
         projectId={project.id}

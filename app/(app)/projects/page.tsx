@@ -14,8 +14,8 @@ export default async function ProjectsPage() {
     <div>
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">Projects</h1>
-          <p className="text-neutral-400 text-sm mt-1">
+          <h1 className="text-2xl font-bold text-foreground">Projects</h1>
+          <p className="text-muted-foreground text-sm mt-1">
             Organize your AI characters by project
           </p>
         </div>
@@ -23,7 +23,7 @@ export default async function ProjectsPage() {
       </div>
 
       {projects.length === 0 ? (
-        <div className="text-center py-24 text-neutral-500">
+        <div className="text-center py-24 text-muted-foreground">
           <p className="text-lg mb-2">No projects yet</p>
           <p className="text-sm">Create a project to start generating characters</p>
         </div>

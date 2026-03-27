@@ -69,11 +69,11 @@ function ReferenceImagesBlock({
   return (
     <div className="space-y-2 pt-1">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-sm text-neutral-400">
+        <span className="text-sm text-muted-foreground">
           Reference images{' '}
-          <span className="text-neutral-500 font-normal">(optional)</span>
+          <span className="text-muted-foreground/80 font-normal">(optional)</span>
         </span>
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-muted-foreground">
           Up to 3 · max 2 MB each · References need Flash or Pro (not Standard)
         </p>
       </div>
@@ -89,7 +89,7 @@ function ReferenceImagesBlock({
         {references.map((r) => (
           <div
             key={r.id}
-            className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-700 bg-neutral-900"
+            className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-card"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
             <img
@@ -111,7 +111,7 @@ function ReferenceImagesBlock({
           <button
             type="button"
             onClick={onPickFiles}
-            className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-neutral-600 text-[10px] text-neutral-500 hover:border-neutral-500 hover:text-neutral-400"
+            className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-border text-[10px] text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground"
           >
             <span className="text-lg leading-none">+</span>
             Add
@@ -240,7 +240,7 @@ export function GeneratorForm({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
       <div className="space-y-6">
-        <div className="flex bg-neutral-800 rounded-lg p-1 gap-1">
+        <div className="flex bg-muted rounded-lg p-1 gap-1 border border-border">
           {(['simple', 'advanced'] as const).map((m) => (
             <button
               key={m}
@@ -248,8 +248,8 @@ export function GeneratorForm({
               onClick={() => setMode(m)}
               className={`flex-1 py-1.5 rounded-md text-sm font-medium transition-colors capitalize ${
                 mode === m
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-neutral-400 hover:text-white'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               {m}
@@ -259,57 +259,57 @@ export function GeneratorForm({
 
         {mode === 'simple' ? (
           <div className="space-y-3">
-            <label className="block text-sm text-neutral-400">
+            <label className="block text-sm text-muted-foreground">
               Describe your character
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              className="w-full bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 resize-none"
+              className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
               placeholder="A stoic elven archer with a mysterious past..."
             />
           </div>
         ) : (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm text-neutral-400 mb-1">
+              <label className="block text-sm text-muted-foreground mb-1">
                 Image prompt
               </label>
               <textarea
                 value={imagePrompt}
                 onChange={(e) => setImagePrompt(e.target.value)}
                 rows={4}
-                className="w-full bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 resize-none"
+                className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
                 placeholder="Detailed portrait prompt..."
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm text-neutral-400 mb-1">
+                <label className="block text-sm text-muted-foreground mb-1">
                   Name
                 </label>
                 <input
                   value={charName}
                   onChange={(e) => setCharName(e.target.value)}
-                  className="w-full bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
                   placeholder="Aria Voss"
                 />
               </div>
               <div>
-                <label className="block text-sm text-neutral-400 mb-1">
+                <label className="block text-sm text-muted-foreground mb-1">
                   Traits (comma-separated)
                 </label>
                 <input
                   value={traitsRaw}
                   onChange={(e) => setTraitsRaw(e.target.value)}
-                  className="w-full bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
                   placeholder="brave, witty, loyal"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm text-neutral-400 mb-2">
+              <label className="block text-sm text-muted-foreground mb-2">
                 Model
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -330,14 +330,14 @@ export function GeneratorForm({
                     onClick={() => setModelKey(m.key)}
                     className={`p-2 rounded-lg border text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                       modelKey === m.key
-                        ? 'border-indigo-500 bg-indigo-900/30'
-                        : 'border-neutral-700 hover:border-neutral-600'
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border hover:border-muted-foreground/40'
                     }`}
                   >
-                    <div className="text-sm font-medium text-white">
+                    <div className="text-sm font-medium text-foreground">
                       {m.label}
                     </div>
-                    <div className="text-xs text-neutral-500">{m.description}</div>
+                    <div className="text-xs text-muted-foreground">{m.description}</div>
                   </button>
                 ))}
               </div>
@@ -360,7 +360,7 @@ export function GeneratorForm({
           type="button"
           onClick={handleGenerate}
           disabled={loading}
-          className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+          className="w-full py-3 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
         >
           {loading ? (
             <>
@@ -398,7 +398,7 @@ export function GeneratorForm({
             }
           />
         ) : (
-          <div className="aspect-square rounded-xl bg-neutral-900 border border-neutral-800 border-dashed flex items-center justify-center text-neutral-600 text-sm">
+          <div className="aspect-square rounded-xl bg-card/50 border border-border border-dashed flex items-center justify-center text-muted-foreground text-sm">
             Your character will appear here
           </div>
         )}

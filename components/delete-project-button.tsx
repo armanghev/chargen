@@ -29,7 +29,7 @@ export function DeleteProjectButton({
     <button
       type="button"
       onClick={handleDelete}
-      className="p-1.5 rounded text-neutral-500 hover:text-red-400 hover:bg-neutral-800 transition-colors"
+      className="p-1.5 rounded text-muted-foreground hover:text-red-600 hover:bg-muted transition-colors"
       title="Delete project"
     >
       <svg

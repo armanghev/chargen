@@ -54,11 +54,11 @@ export function CharacterVariantForm({
       <div>
         <label
           htmlFor="variant-instruction"
-          className="block text-xs text-neutral-500 uppercase tracking-wide mb-2"
+          className="block text-xs text-muted-foreground uppercase tracking-wide mb-2"
         >
           New variant
         </label>
-        <p className="text-sm text-neutral-500 mb-2">
+        <p className="text-sm text-muted-foreground mb-2">
           Describe how the portrait should change. The model uses this image as the starting
           point and applies your edits while keeping the same character identity.
         </p>
@@ -68,16 +68,16 @@ export function CharacterVariantForm({
           onChange={(e) => setInstruction(e.target.value)}
           rows={4}
           placeholder="e.g. Winter coat and scarf, soft snowfall, blue hour lighting…"
-          className="w-full px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-lg text-sm text-neutral-200 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/50"
+          className="w-full px-3 py-2 bg-input border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-ring/40"
           disabled={loading}
         />
       </div>
 
       <div>
-        <span className="block text-xs text-neutral-500 uppercase tracking-wide mb-2">
+        <span className="block text-xs text-muted-foreground uppercase tracking-wide mb-2">
           Model
         </span>
-        <p className="text-xs text-neutral-600 mb-2">
+        <p className="text-xs text-muted-foreground mb-2">
           Variants send your current portrait as a reference image — Flash or Pro only.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -89,8 +89,8 @@ export function CharacterVariantForm({
               disabled={loading}
               className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                 modelKey === opt.key
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-neutral-800 text-neutral-400 hover:text-white'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted text-muted-foreground hover:text-foreground'
               }`}
             >
               <span className="block">{opt.label}</span>
@@ -105,7 +105,7 @@ export function CharacterVariantForm({
       <button
         type="submit"
         disabled={loading}
-        className="w-full px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:pointer-events-none text-white rounded-lg text-sm font-medium transition-colors"
+        className="w-full px-4 py-2.5 bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none text-primary-foreground rounded-lg text-sm font-medium transition-colors"
       >
         {loading ? 'Generating variant…' : 'Generate variant'}
       </button>

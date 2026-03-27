@@ -283,19 +283,19 @@ export function CharacterFamilyGallery({
 
   return (
     <div>
-      <div className="flex items-center gap-2 text-sm text-neutral-500 mb-6">
-        <Link href="/projects" className="hover:text-white transition-colors">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
+        <Link href="/projects" className="hover:text-foreground transition-colors">
           Projects
         </Link>
         <span>/</span>
         <Link
           href={`/projects/${projectId}`}
-          className="hover:text-white transition-colors"
+          className="hover:text-foreground transition-colors"
         >
           {projectName}
         </Link>
         <span>/</span>
-        <span className="text-neutral-300 truncate max-w-[min(100%,12rem)] sm:max-w-none">
+        <span className="text-foreground/90 truncate max-w-[min(100%,12rem)] sm:max-w-none">
           {selected.name}
         </span>
       </div>
@@ -306,7 +306,7 @@ export function CharacterFamilyGallery({
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
-          className="relative aspect-square rounded-2xl overflow-hidden bg-neutral-800 touch-pan-y"
+          className="relative aspect-square rounded-2xl overflow-hidden bg-muted touch-pan-y"
         >
           {slide && !prefersReducedMotion ? (
             <>
@@ -394,7 +394,7 @@ export function CharacterFamilyGallery({
         <div className="space-y-6 min-w-0">
           <div>
             <div className="flex items-end gap-2">
-            <h1 className="text-3xl font-bold text-white">{selected.name}</h1>
+            <h1 className="text-3xl font-bold text-foreground">{selected.name}</h1>
             {parent && (
               <p className="text-sm text-amber-200/90 mt-2">
                 Variant of{' '}
@@ -423,7 +423,7 @@ export function CharacterFamilyGallery({
               {traits.map((t) => (
                 <span
                   key={t}
-                  className="px-3 py-1 bg-indigo-900/40 border border-indigo-700 text-indigo-300 rounded-full text-sm"
+                  className="px-3 py-1 bg-primary/10 border border-primary/35 text-foreground rounded-full text-sm"
                 >
                   {t}
                 </span>
@@ -432,26 +432,26 @@ export function CharacterFamilyGallery({
           </div>
 
           <div className="space-y-1">
-            <p className="text-xs text-neutral-500 uppercase tracking-wide">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">
               Prompt used
             </p>
-            <p className="text-sm text-neutral-400 bg-neutral-900 rounded-lg p-3 wrap-break-word">
+            <p className="text-sm text-foreground/90 bg-card border border-border rounded-lg p-3 wrap-break-word">
               {selected.promptUsed}
             </p>
           </div>
 
-          <div className="flex gap-6 text-sm text-neutral-500 flex-wrap">
+          <div className="flex gap-6 text-sm text-muted-foreground flex-wrap">
             <div>
-              <span className="text-neutral-600 text-xs uppercase tracking-wide block">
+              <span className="text-muted-foreground/90 text-xs uppercase tracking-wide block">
                 Model
               </span>
-              <span className="text-neutral-300">{selected.modelUsed}</span>
+              <span className="text-foreground/90">{selected.modelUsed}</span>
             </div>
             <div>
-              <span className="text-neutral-600 text-xs uppercase tracking-wide block">
+              <span className="text-muted-foreground/90 text-xs uppercase tracking-wide block">
                 Created
               </span>
-              <span className="text-neutral-300">
+              <span className="text-foreground/90">
                 {new Date(selected.createdAt).toLocaleDateString()}
               </span>
             </div>
@@ -466,9 +466,9 @@ export function CharacterFamilyGallery({
             removeBgEnabled={removeBgEnabled}
           />
 
-          <div className="border border-neutral-800 rounded-xl p-6 bg-neutral-900/50">
-            <h2 className="text-lg font-semibold text-white mb-1">Create a variant</h2>
-            <p className="text-sm text-neutral-500 mb-4">
+          <div className="border border-border rounded-xl p-6 bg-card/80">
+            <h2 className="text-lg font-semibold text-foreground mb-1">Create a variant</h2>
+            <p className="text-sm text-muted-foreground mb-4">
               Variants are based on the portrait shown on the left. Switch images to pick a
               different starting portrait, then describe your edit below.
             </p>

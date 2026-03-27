@@ -47,17 +47,17 @@ export function ApiKeysSection({
 
   return (
     <div className="space-y-10">
-      <section className="rounded-lg border border-neutral-800 bg-neutral-900/50 p-6">
-        <h2 className="text-lg font-semibold text-white mb-1">Create API key</h2>
-        <p className="text-sm text-neutral-400 mb-6">
+      <section className="rounded-lg border border-border bg-card/80 p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-1">Create API key</h2>
+        <p className="text-sm text-muted-foreground mb-6">
           Use the key in{' '}
-          <code className="text-neutral-300">Authorization: Bearer &lt;token&gt;</code>{' '}
+          <code className="text-foreground/90">Authorization: Bearer &lt;token&gt;</code>{' '}
           requests. Copy it now — it is only shown once.
         </p>
 
         <form action={createFormAction} className="space-y-4 max-w-xl">
           <div>
-            <label htmlFor="name" className="block text-sm text-neutral-300 mb-1">
+            <label htmlFor="name" className="block text-sm text-foreground/90 mb-1">
               Label (optional)
             </label>
             <input
@@ -65,13 +65,13 @@ export function ApiKeysSection({
               name="name"
               type="text"
               placeholder="e.g. CI, local script"
-              className="w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder:text-neutral-600"
+              className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/70"
             />
           </div>
 
           <div className="space-y-2">
-            <span className="block text-sm text-neutral-300">Access scope</span>
-            <label className="flex items-center gap-2 text-sm text-neutral-200">
+            <span className="block text-sm text-foreground/90">Access scope</span>
+            <label className="flex items-center gap-2 text-sm text-foreground">
               <input
                 type="radio"
                 name="scope"
@@ -81,7 +81,7 @@ export function ApiKeysSection({
               />
               All my projects
             </label>
-            <label className="flex items-center gap-2 text-sm text-neutral-200">
+            <label className="flex items-center gap-2 text-sm text-foreground">
               <input
                 type="radio"
                 name="scope"
@@ -94,14 +94,14 @@ export function ApiKeysSection({
           </div>
 
           {scopeMode === 'selected' && (
-            <div className="rounded-md border border-neutral-800 p-3 space-y-2 max-h-48 overflow-y-auto">
+            <div className="rounded-md border border-border p-3 space-y-2 max-h-48 overflow-y-auto bg-muted/40">
               {projects.length === 0 ? (
-                <p className="text-sm text-neutral-500">No projects yet. Create a project first.</p>
+                <p className="text-sm text-muted-foreground">No projects yet. Create a project first.</p>
               ) : (
                 projects.map((p) => (
                   <label
                     key={p.id}
-                    className="flex items-center gap-2 text-sm text-neutral-200"
+                    className="flex items-center gap-2 text-sm text-foreground"
                   >
                     <input type="checkbox" name="projectId" value={p.id} />
                     {p.name}
@@ -129,7 +129,7 @@ export function ApiKeysSection({
           <button
             type="submit"
             disabled={createPending}
-            className="rounded-md bg-white text-neutral-950 px-4 py-2 text-sm font-medium disabled:opacity-50"
+            className="rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-medium disabled:opacity-50 hover:bg-primary/90"
           >
             {createPending ? 'Creating…' : 'Generate key'}
           </button>
@@ -137,33 +137,33 @@ export function ApiKeysSection({
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-white mb-4">Your keys</h2>
+        <h2 className="text-lg font-semibold text-foreground mb-4">Your keys</h2>
         {keys.length === 0 ? (
-          <p className="text-neutral-500 text-sm">No API keys yet.</p>
+          <p className="text-muted-foreground text-sm">No API keys yet.</p>
         ) : (
           <ul className="space-y-3">
             {keys.map((k) => (
               <li
                 key={k.id}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-neutral-800 bg-neutral-900/30 px-4 py-3"
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-border bg-card/60 px-4 py-3"
               >
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-white font-medium">
+                    <span className="text-foreground font-medium">
                       {k.name || 'Unnamed key'}
                     </span>
-                    <code className="text-xs text-neutral-400 font-mono">
+                    <code className="text-xs text-muted-foreground font-mono">
                       {k.prefix}…
                     </code>
                   </div>
-                  <p className="text-xs text-neutral-500 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     {k.scopeAllProjects
                       ? 'All projects'
                       : k.scopedProjects.length === 0
                         ? 'No projects'
                         : k.scopedProjects.map((p) => p.name).join(', ')}
                   </p>
-                  <p className="text-xs text-neutral-600 mt-0.5">
+                  <p className="text-xs text-muted-foreground/80 mt-0.5">
                     Created {k.createdAt.toLocaleString()}
                     {k.lastUsedAt
                       ? ` · Last used ${k.lastUsedAt.toLocaleString()}`

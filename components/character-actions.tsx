@@ -63,7 +63,7 @@ export function CharacterActions({
           type="button"
           onClick={handleRemoveBackground}
           disabled={removingBg}
-          className="flex items-center gap-2 w-full px-4 py-2 bg-neutral-800 hover:bg-neutral-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-colors"
+          className="flex items-center gap-2 w-full px-4 py-2 bg-muted hover:bg-muted/80 border border-border disabled:opacity-50 text-foreground rounded-lg text-sm font-medium transition-colors"
         >
           {removingBg ? (
             <>
@@ -92,20 +92,20 @@ export function CharacterActions({
       <a
         href={imageUrl}
         download={`${charName}.png`}
-        className="flex items-center gap-2 w-full px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-sm font-medium transition-colors"
+        className="flex items-center gap-2 w-full px-4 py-2 bg-muted hover:bg-muted/80 border border-border text-foreground rounded-lg text-sm font-medium transition-colors"
       >
         ↓ Download Image
       </a>
       <button
         type="button"
         onClick={copyApiUrl}
-        className="flex items-center gap-2 w-full px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-sm font-medium transition-colors"
+        className="flex items-center gap-2 w-full px-4 py-2 bg-muted hover:bg-muted/80 border border-border text-foreground rounded-lg text-sm font-medium transition-colors"
       >
         ⎘ Copy API URL
       </button>
       <a
         href={`/api/characters/${charId}/export`}
-        className="flex items-center gap-2 w-full px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-sm font-medium transition-colors"
+        className="flex items-center gap-2 w-full px-4 py-2 bg-muted hover:bg-muted/80 border border-border text-foreground rounded-lg text-sm font-medium transition-colors"
       >
         ⬇ Export Pack (.zip)
       </a>

@@ -22,35 +22,35 @@ export default async function ProjectPage({
 
   return (
     <div>
-      <div className="flex items-center gap-2 text-sm text-neutral-500 mb-6">
-        <Link href="/projects" className="hover:text-white transition-colors">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
+        <Link href="/projects" className="hover:text-foreground transition-colors">
           Projects
         </Link>
         <span>/</span>
-        <span className="text-neutral-300">{project.name}</span>
+        <span className="text-foreground/90">{project.name}</span>
       </div>
 
       <div className="flex items-start justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">{project.name}</h1>
+          <h1 className="text-2xl font-bold text-foreground">{project.name}</h1>
           {project.description && (
-            <p className="text-neutral-400 text-sm mt-1">{project.description}</p>
+            <p className="text-muted-foreground text-sm mt-1">{project.description}</p>
           )}
         </div>
         <Link
           href={`/projects/${project.id}/generate`}
-          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors"
+          className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-sm font-medium transition-colors"
         >
           Generate New
         </Link>
       </div>
 
       {characters.length === 0 ? (
-        <div className="text-center py-24 text-neutral-500">
+        <div className="text-center py-24 text-muted-foreground">
           <p className="text-lg mb-2">No characters yet</p>
           <Link
             href={`/projects/${project.id}/generate`}
-            className="text-sm text-indigo-400 hover:text-indigo-300 transition-colors"
+            className="text-sm text-primary underline underline-offset-2 hover:bg-primary/10 rounded px-1 transition-colors"
           >
             Generate your first character →
           </Link>
