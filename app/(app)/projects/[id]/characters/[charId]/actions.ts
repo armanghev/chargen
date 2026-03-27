@@ -3,9 +3,23 @@
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { deleteCharacter, getCharacterById, updateCharacterImage } from '@/db/queries'
+import {
+  createCharacter,
+  deleteCharacter,
+  getCharacterById,
+  updateCharacterImage,
+} from '@/db/queries'
 import { deleteFromR2, uploadToR2 } from '@/lib/r2'
 import { removeBackgroundFromBuffer } from '@/lib/remove-bg'
+import { generateCharacterVariant, type ModelKey } from '@/lib/gemini'
+import { ensureClerkUserInDb } from '@/lib/ensure-clerk-user'
+
+export type { ModelKey } from '@/lib/gemini'
+
+export type CreateVariantResult = {
+  characterId: string
+  imageUrl: string
+}
 
 export async function deleteCharacterAction(charId: string, projectId: string) {
   const { userId } = await auth()
@@ -58,4 +72,70 @@ export async function removeBackgroundAction(charId: string, projectId: string) 
   revalidatePath(`/projects/${projectId}/characters/${charId}`)
 
   return { imageUrl }
+}
+
+export async function createCharacterVariantAction(
+  charId: string,
+  projectId: string,
+  editInstruction: string,
+  modelKey: ModelKey
+): Promise<CreateVariantResult> {
+  const { userId } = await auth()
+  if (!userId) redirect('/sign-in')
+
+  const trimmed = editInstruction.trim()
+  if (!trimmed) {
+    throw new Error('Describe what you want to change')
+  }
+
+  const character = await getCharacterById(charId, userId)
+  if (!character || character.projectId !== projectId) {
+    throw new Error('Character not found')
+  }
+
+  const imageRes = await fetch(character.imageUrl, { cache: 'no-store' })
+  if (!imageRes.ok) {
+    throw new Error('Could not load the character image')
+  }
+
+  const imageBuffer = Buffer.from(await imageRes.arrayBuffer())
+  const rawType = imageRes.headers.get('content-type') ?? 'image/png'
+  const mimeType = rawType.split(';')[0]?.trim() || 'image/png'
+  const normalizedMime =
+    mimeType.toLowerCase() === 'image/jpg' ? 'image/jpeg' : mimeType.toLowerCase()
+
+  const dataBase64 = imageBuffer.toString('base64')
+  const baseImage = { mimeType: normalizedMime, dataBase64 }
+
+  const result = await generateCharacterVariant(
+    character.name,
+    character.traits as string[],
+    character.promptUsed,
+    trimmed,
+    modelKey,
+    baseImage
+  )
+
+  const ext = result.mimeType.split('/')[1] ?? 'png'
+  const r2Key = `characters/${userId}/${projectId}/variants/${Date.now()}.${ext}`
+  const imageUrl = await uploadToR2(r2Key, result.imageBuffer, result.mimeType)
+
+  await ensureClerkUserInDb(userId)
+  const created = await createCharacter({
+    projectId,
+    userId,
+    name: result.name,
+    traits: result.traits,
+    promptUsed: result.promptUsed,
+    modelUsed: result.modelUsed,
+    imageUrl,
+    r2Key,
+    parentCharacterId: charId,
+  })
+
+  revalidatePath(`/projects/${projectId}`)
+  revalidatePath(`/projects/${projectId}/characters/${charId}`)
+  revalidatePath(`/projects/${projectId}/characters/${created.id}`)
+
+  return { characterId: created.id, imageUrl }
 }

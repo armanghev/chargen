@@ -15,6 +15,13 @@
       "when": 1774595408074,
       "tag": "0001_motionless_professor_monster",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1774596372855,
+      "tag": "0002_flippant_frank_castle",
+      "breakpoints": true
     }
   ]
 }

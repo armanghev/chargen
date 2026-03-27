@@ -21,6 +21,7 @@ export async function GET(
       imageUrl: characters.imageUrl,
       modelUsed: characters.modelUsed,
       projectId: characters.projectId,
+      parentCharacterId: characters.parentCharacterId,
       createdAt: characters.createdAt,
     })
     .from(characters)

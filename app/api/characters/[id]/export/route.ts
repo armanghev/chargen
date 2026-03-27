@@ -54,6 +54,7 @@ export async function GET(
         traits: character.traits,
         prompt_used: character.promptUsed,
         model_used: character.modelUsed,
+        parent_character_id: character.parentCharacterId ?? null,
         created_at: character.createdAt,
       },
       null,

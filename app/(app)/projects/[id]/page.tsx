@@ -64,6 +64,7 @@ export default async function ProjectPage({
             traits: c.traits,
             imageUrl: c.imageUrl,
             createdAt: c.createdAt,
+            isVariant: c.parentCharacterId != null,
           }))}
           projectId={project.id}
         />

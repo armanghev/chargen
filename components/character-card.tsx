@@ -7,6 +7,8 @@ type Props = {
   traits: string[]
   imageUrl: string
   createdAt: Date
+  /** Derived from another character in this project */
+  isVariant?: boolean
 }
 
 export function CharacterCard({
@@ -16,13 +18,19 @@ export function CharacterCard({
   traits,
   imageUrl,
   createdAt,
+  isVariant = false,
 }: Props) {
   return (
     <Link
       href={`/projects/${projectId}/characters/${id}`}
       className="group block bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden hover:border-neutral-700 transition-colors"
     >
-      <div className="aspect-square overflow-hidden bg-neutral-800">
+      <div className="relative aspect-square overflow-hidden bg-neutral-800">
+        {isVariant && (
+          <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md bg-black/60 text-[10px] font-medium text-amber-200/95 border border-amber-700/50">
+            Variant
+          </span>
+        )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imageUrl}

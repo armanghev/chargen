@@ -6,6 +6,7 @@ import {
   uuid,
   boolean,
   primaryKey,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 
@@ -33,6 +34,11 @@ export const characters = pgTable('characters', {
   userId: text('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
+  /** When set, this row is a variant derived from the parent character image. */
+  parentCharacterId: uuid('parent_character_id').references(
+    (): AnyPgColumn => characters.id,
+    { onDelete: 'cascade' }
+  ),
   name: text('name').notNull(),
   traits: jsonb('traits').$type<string[]>().notNull().default([]),
   promptUsed: text('prompt_used').notNull(),
@@ -47,9 +53,15 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   characters: many(characters),
 }))
 
-export const charactersRelations = relations(characters, ({ one }) => ({
+export const charactersRelations = relations(characters, ({ one, many }) => ({
   project: one(projects, { fields: [characters.projectId], references: [projects.id] }),
   user: one(users, { fields: [characters.userId], references: [users.id] }),
+  parent: one(characters, {
+    fields: [characters.parentCharacterId],
+    references: [characters.id],
+    relationName: 'characterVariants',
+  }),
+  variants: many(characters, { relationName: 'characterVariants' }),
 }))
 
 export const userApiKeys = pgTable('user_api_keys', {

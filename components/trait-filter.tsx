@@ -10,6 +10,7 @@ type Character = {
   traits: string[]
   imageUrl: string
   createdAt: Date
+  isVariant?: boolean
 }
 
 export function TraitFilter({

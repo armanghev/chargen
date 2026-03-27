@@ -1,4 +1,4 @@
-import { eq, and, desc, inArray, sql } from 'drizzle-orm'
+import { eq, and, desc, inArray, sql, isNull } from 'drizzle-orm'
 import {
   db,
   projects,
@@ -63,7 +63,11 @@ export async function getCharactersByProject(projectId: string, userId: string) 
     .select()
     .from(characters)
     .where(
-      and(eq(characters.projectId, projectId), eq(characters.userId, userId))
+      and(
+        eq(characters.projectId, projectId),
+        eq(characters.userId, userId),
+        isNull(characters.parentCharacterId)
+      )
     )
     .orderBy(desc(characters.createdAt))
 }
@@ -76,6 +80,56 @@ export async function getCharacterById(id: string, userId: string) {
   return row ?? null
 }
 
+export async function getCharacterVariants(
+  parentCharacterId: string,
+  projectId: string,
+  userId: string
+) {
+  return db
+    .select()
+    .from(characters)
+    .where(
+      and(
+        eq(characters.parentCharacterId, parentCharacterId),
+        eq(characters.projectId, projectId),
+        eq(characters.userId, userId)
+      )
+    )
+    .orderBy(desc(characters.createdAt))
+}
+
+/** Root of the variant tree + all descendants in breadth-first order (base first). */
+export async function getCharacterFamily(
+  startCharacterId: string,
+  projectId: string,
+  userId: string
+) {
+  const start = await getCharacterById(startCharacterId, userId)
+  if (!start || start.projectId !== projectId) return []
+
+  let root = start
+  while (root.parentCharacterId) {
+    const parent = await getCharacterById(root.parentCharacterId, userId)
+    if (!parent || parent.projectId !== projectId) break
+    root = parent
+  }
+
+  const result: (typeof characters.$inferSelect)[] = []
+  const queue: (typeof characters.$inferSelect)[] = [root]
+
+  while (queue.length > 0) {
+    const node = queue.shift()!
+    result.push(node)
+    const children = await getCharacterVariants(node.id, projectId, userId)
+    const oldestFirst = [...children].sort(
+      (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
+    )
+    queue.push(...oldestFirst)
+  }
+
+  return result
+}
+
 export async function createCharacter(data: {
   projectId: string
   userId: string
@@ -85,8 +139,24 @@ export async function createCharacter(data: {
   modelUsed: string
   imageUrl: string
   r2Key: string
+  parentCharacterId?: string | null
 }) {
-  const [row] = await db.insert(characters).values(data).returning()
+  const inserted = (await db
+    .insert(characters)
+    .values({
+      projectId: data.projectId,
+      userId: data.userId,
+      name: data.name,
+      traits: data.traits,
+      promptUsed: data.promptUsed,
+      modelUsed: data.modelUsed,
+      imageUrl: data.imageUrl,
+      r2Key: data.r2Key,
+      parentCharacterId: data.parentCharacterId ?? null,
+    })
+    .returning()) as (typeof characters.$inferSelect)[]
+  const row = inserted[0]
+  if (!row) throw new Error('Failed to create character')
   return row
 }
 

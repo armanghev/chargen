@@ -175,3 +175,74 @@ export async function generateCharacterAdvanced(
     modelUsed: MODELS[modelKey],
   }
 }
+
+export type VariantMetadata = {
+  name: string
+  traits: string[]
+  imagePrompt: string
+}
+
+/** Expands user edit instructions into a full prompt + updated name/traits for a variant portrait. */
+export async function buildVariantMetadata(
+  baseName: string,
+  baseTraits: string[],
+  basePromptUsed: string,
+  editInstruction: string
+): Promise<VariantMetadata> {
+  const model = genAI.getGenerativeModel({ model: TEXT_MODEL })
+
+  const prompt = `You are a character design assistant. The user has an existing character portrait and wants a new visual variant.
+
+Original character name: "${baseName}"
+Original traits (JSON array): ${JSON.stringify(baseTraits)}
+Original image prompt (context): ${JSON.stringify(basePromptUsed)}
+
+User's edit instructions for the variant: ${JSON.stringify(editInstruction)}
+
+Return a JSON object with:
+- "name": a concise display name for this variant (e.g. base name plus a short suffix when helpful)
+- "traits": array of 3-5 personality/visual trait words fitting the variant
+- "imagePrompt": one detailed image generation prompt (80-140 words) for the EDITED portrait. Apply the user's instructions while preserving the same recognizable character identity (face, age, body type, species) unless the edit explicitly changes those. Keep digital portrait framing and style consistent with the original unless the edit says otherwise.
+
+Respond ONLY with valid JSON, no markdown.`
+
+  const result = await model.generateContent(prompt, { timeout: TEXT_REQUEST_MS })
+  const text = result.response.text().trim()
+  const json = text.replace(/^```json\n?/, '').replace(/\n?```$/, '')
+  return JSON.parse(json) as VariantMetadata
+}
+
+/** Image-to-image variant: uses the base portrait as the sole reference. Requires Flash or Pro. */
+export async function generateCharacterVariant(
+  baseName: string,
+  baseTraits: string[],
+  basePromptUsed: string,
+  editInstruction: string,
+  modelKey: ModelKey,
+  baseImage: ReferenceImageInput
+): Promise<GeneratedCharacter> {
+  if (!modelSupportsReferenceImages(modelKey)) {
+    throw new Error(
+      'Character variants use the existing portrait as a reference. Choose Flash or Pro (Standard is text-only).'
+    )
+  }
+  const metadata = await buildVariantMetadata(
+    baseName,
+    baseTraits,
+    basePromptUsed,
+    editInstruction
+  )
+  const { imageBuffer, mimeType } = await generateCharacterImage(
+    metadata.imagePrompt,
+    modelKey,
+    [baseImage]
+  )
+  return {
+    imageBuffer,
+    mimeType,
+    name: metadata.name,
+    traits: metadata.traits,
+    promptUsed: metadata.imagePrompt,
+    modelUsed: MODELS[modelKey],
+  }
+}
