@@ -29,6 +29,22 @@ export const MODELS = {
 
 export type ModelKey = keyof typeof MODELS
 
+/** User-facing names; keep aligned with MODEL_OPTIONS in generator-form / character-variant-form */
+export const MODEL_LABELS: Record<ModelKey, string> = {
+  flash: 'Flash',
+  standard: 'Standard',
+  pro: 'Pro',
+}
+
+const MODEL_ID_TO_LABEL: Record<string, string> = Object.fromEntries(
+  (Object.keys(MODELS) as ModelKey[]).map((k) => [MODELS[k], MODEL_LABELS[k]])
+)
+
+/** Maps stored API model IDs to short display names; unknown IDs pass through. */
+export function formatModelUsedForDisplay(modelUsed: string): string {
+  return MODEL_ID_TO_LABEL[modelUsed] ?? modelUsed
+}
+
 /** Inline image sent with a generation request (base64, no data-URL prefix). */
 export type ReferenceImageInput = {
   mimeType: string

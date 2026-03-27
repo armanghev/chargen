@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { CharacterActions } from '@/components/character-actions'
 import { CharacterVariantForm } from '@/components/character-variant-form'
+import { formatModelUsedForDisplay } from '@/lib/gemini'
 
 const SLIDE_MS = 320
 const SLIDE_EASE = 'cubic-bezier(0.25, 1, 0.5, 1)'
@@ -445,7 +446,9 @@ export function CharacterFamilyGallery({
               <span className="text-muted-foreground/90 text-xs uppercase tracking-wide block">
                 Model
               </span>
-              <span className="text-foreground/90">{selected.modelUsed}</span>
+              <span className="text-foreground/90">
+                {formatModelUsedForDisplay(selected.modelUsed)}
+              </span>
             </div>
             <div>
               <span className="text-muted-foreground/90 text-xs uppercase tracking-wide block">
