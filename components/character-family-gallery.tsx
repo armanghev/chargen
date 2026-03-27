@@ -343,7 +343,7 @@ export function CharacterFamilyGallery({
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerCancel}
-            className="relative aspect-square w-full max-h-full rounded-2xl overflow-hidden bg-muted touch-pan-y"
+            className="relative aspect-square w-full max-h-full rounded-2xl overflow-hidden bg-muted touch-pan-y border-2 border-border"
           >
           {slide && !prefersReducedMotion ? (
             <>
@@ -515,7 +515,7 @@ export function CharacterFamilyGallery({
             deleteDisabled={portraitTransitioning}
           />
 
-          <div className="border border-border rounded-xl p-6 bg-card/80">
+          <div className="border border-border rounded-xl p-6 bg-card/80 mb-0.5">
             <h2 className="text-lg font-semibold text-foreground mb-1">Create a variant</h2>
             <p className="text-sm text-muted-foreground mb-4">
               Variants are based on the portrait shown on the left. Switch images to pick a

@@ -1,14 +1,16 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import {
+  commitRemoveBackgroundAction,
   deleteCharacterAction,
   deleteVariantCharacterAction,
-  removeBackgroundAction,
+  previewRemoveBackgroundAction,
 } from '@/app/(app)/projects/[id]/characters/[charId]/actions'
 import { DeleteCharacterConfirmModal } from '@/components/delete-character-confirm-modal'
+import { RemoveBackgroundConfirmModal } from '@/components/remove-background-confirm-modal'
 
 type Props = {
   charId: string
@@ -33,7 +35,11 @@ export function CharacterActions({
   deleteDisabled = false,
 }: Props) {
   const router = useRouter()
-  const [removingBg, setRemovingBg] = useState(false)
+  const removeBgModalOpenRef = useRef(false)
+  const [removeBgModalOpen, setRemoveBgModalOpen] = useState(false)
+  const [removeBgPreviewBase64, setRemoveBgPreviewBase64] = useState<string | null>(null)
+  const [removeBgPreviewLoading, setRemoveBgPreviewLoading] = useState(false)
+  const [removeBgCommitting, setRemoveBgCommitting] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const apiUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/api/characters/${charId}`
@@ -62,20 +68,67 @@ export function CharacterActions({
   }
 
   async function handleRemoveBackground() {
-    setRemovingBg(true)
+    removeBgModalOpenRef.current = true
+    setRemoveBgModalOpen(true)
+    setRemoveBgPreviewBase64(null)
+    setRemoveBgPreviewLoading(true)
     try {
-      await removeBackgroundAction(charId, projectId)
-      toast.success('Background removed')
-      router.refresh()
+      const { pngBase64 } = await previewRemoveBackgroundAction(charId, projectId)
+      if (removeBgModalOpenRef.current) {
+        setRemoveBgPreviewBase64(pngBase64)
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Failed to remove background')
+      removeBgModalOpenRef.current = false
+      setRemoveBgModalOpen(false)
     } finally {
-      setRemovingBg(false)
+      if (removeBgModalOpenRef.current) {
+        setRemoveBgPreviewLoading(false)
+      }
+    }
+  }
+
+  function onRemoveBgModalOpenChange(open: boolean) {
+    if (!open && removeBgCommitting) return
+    if (open) {
+      removeBgModalOpenRef.current = true
+    } else {
+      removeBgModalOpenRef.current = false
+      setRemoveBgPreviewBase64(null)
+      setRemoveBgPreviewLoading(false)
+    }
+    setRemoveBgModalOpen(open)
+  }
+
+  async function confirmRemoveBackground() {
+    if (!removeBgPreviewBase64) return
+    setRemoveBgCommitting(true)
+    try {
+      await commitRemoveBackgroundAction(charId, projectId, removeBgPreviewBase64)
+      toast.success('Background removed')
+      removeBgModalOpenRef.current = false
+      setRemoveBgModalOpen(false)
+      setRemoveBgPreviewBase64(null)
+      router.refresh()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to save image')
+    } finally {
+      setRemoveBgCommitting(false)
     }
   }
 
   return (
     <>
+      <RemoveBackgroundConfirmModal
+        open={removeBgModalOpen}
+        onOpenChange={onRemoveBgModalOpenChange}
+        previewDataUrl={
+          removeBgPreviewBase64 ? `data:image/png;base64,${removeBgPreviewBase64}` : null
+        }
+        previewPending={removeBgPreviewLoading}
+        commitPending={removeBgCommitting}
+        onConfirm={confirmRemoveBackground}
+      />
       <DeleteCharacterConfirmModal
         open={deleteModalOpen}
         onOpenChange={setDeleteModalOpen}
@@ -89,10 +142,10 @@ export function CharacterActions({
         <button
           type="button"
           onClick={handleRemoveBackground}
-          disabled={removingBg}
+          disabled={removeBgPreviewLoading || removeBgCommitting}
           className="flex items-center gap-2 w-full px-4 py-2 bg-muted hover:bg-muted/80 border border-border disabled:opacity-50 text-foreground rounded-lg text-sm font-medium transition-colors"
         >
-          {removingBg ? (
+          {removeBgPreviewLoading || removeBgCommitting ? (
             <>
               <svg className="animate-spin w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24">
                 <circle
