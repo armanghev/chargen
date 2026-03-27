@@ -20,6 +20,9 @@
 # production
 /build
 
+# local git worktrees (superpowers / parallel work)
+.worktrees/
+
 # misc
 .DS_Store
 *.pem
