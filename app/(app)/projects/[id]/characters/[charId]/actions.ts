@@ -21,14 +21,47 @@ export type CreateVariantResult = {
   imageUrl: string
 }
 
+/** Deletes the root portrait only (removes the whole family via DB cascade). */
 export async function deleteCharacterAction(charId: string, projectId: string) {
   const { userId } = await auth()
   if (!userId) redirect('/sign-in')
 
-  const deleted = await deleteCharacter(charId, userId)
-  if (!deleted) throw new Error('Character not found or unauthorized')
+  const character = await getCharacterById(charId, userId)
+  if (!character || character.projectId !== projectId) {
+    throw new Error('Character not found')
+  }
+  if (character.parentCharacterId != null) {
+    throw new Error('That portrait is a variant. Use delete variant instead.')
+  }
 
-  await deleteFromR2(deleted.r2Key)
+  const deleted = await deleteCharacter(charId, userId)
+  if (!deleted) throw new Error('Character not found')
+
+  for (const key of deleted.r2Keys) {
+    await deleteFromR2(key)
+  }
+  revalidatePath(`/projects/${projectId}`)
+}
+
+/** Deletes a single variant (must not be the root portrait). */
+export async function deleteVariantCharacterAction(charId: string, projectId: string) {
+  const { userId } = await auth()
+  if (!userId) redirect('/sign-in')
+
+  const character = await getCharacterById(charId, userId)
+  if (!character || character.projectId !== projectId) {
+    throw new Error('Character not found')
+  }
+  if (character.parentCharacterId == null) {
+    throw new Error('That portrait is the root character. Use delete character instead.')
+  }
+
+  const deleted = await deleteCharacter(charId, userId)
+  if (!deleted) throw new Error('Character not found')
+
+  for (const key of deleted.r2Keys) {
+    await deleteFromR2(key)
+  }
   revalidatePath(`/projects/${projectId}`)
 }
 

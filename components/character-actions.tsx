@@ -5,8 +5,10 @@ import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import {
   deleteCharacterAction,
+  deleteVariantCharacterAction,
   removeBackgroundAction,
 } from '@/app/(app)/projects/[id]/characters/[charId]/actions'
+import { DeleteCharacterConfirmModal } from '@/components/delete-character-confirm-modal'
 
 type Props = {
   charId: string
@@ -14,6 +16,12 @@ type Props = {
   imageUrl: string
   charName: string
   removeBgEnabled?: boolean
+  /** When true, copy and navigation after delete target variants */
+  isVariant?: boolean
+  /** Defaults to project root; use parent character URL to stay in the same family */
+  afterDeleteHref?: string
+  /** When true, delete is blocked (e.g. portrait carousel is mid-transition). */
+  deleteDisabled?: boolean
 }
 
 export function CharacterActions({
@@ -22,9 +30,14 @@ export function CharacterActions({
   imageUrl,
   charName,
   removeBgEnabled = false,
+  isVariant = false,
+  afterDeleteHref,
+  deleteDisabled = false,
 }: Props) {
   const router = useRouter()
   const [removingBg, setRemovingBg] = useState(false)
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const apiUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/api/characters/${charId}`
 
   async function copyApiUrl() {
@@ -32,14 +45,21 @@ export function CharacterActions({
     toast.success('API URL copied to clipboard')
   }
 
-  async function handleDelete() {
-    if (!confirm(`Delete "${charName}"? This cannot be undone.`)) return
+  async function confirmDelete() {
+    setDeleting(true)
     try {
-      await deleteCharacterAction(charId, projectId)
-      toast.success('Character deleted')
-      router.push(`/projects/${projectId}`)
-    } catch {
-      toast.error('Failed to delete character')
+      if (isVariant) {
+        await deleteVariantCharacterAction(charId, projectId)
+      } else {
+        await deleteCharacterAction(charId, projectId)
+      }
+      setDeleteModalOpen(false)
+      toast.success(isVariant ? 'Variant deleted' : 'Character deleted')
+      router.push(afterDeleteHref ?? `/projects/${projectId}`)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : isVariant ? 'Failed to delete variant' : 'Failed to delete character')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -57,6 +77,15 @@ export function CharacterActions({
   }
 
   return (
+    <>
+      <DeleteCharacterConfirmModal
+        open={deleteModalOpen}
+        onOpenChange={setDeleteModalOpen}
+        isVariant={isVariant}
+        charName={charName}
+        onConfirm={confirmDelete}
+        pending={deleting}
+      />
     <div className="space-y-2">
       {removeBgEnabled && (
         <button
@@ -111,11 +140,14 @@ export function CharacterActions({
       </a>
       <button
         type="button"
-        onClick={handleDelete}
-        className="flex items-center gap-2 w-full px-4 py-2 bg-red-950 hover:bg-red-900 border border-red-800 text-red-400 rounded-lg text-sm font-medium transition-colors mt-4"
+        onClick={() => setDeleteModalOpen(true)}
+        disabled={deleteDisabled}
+        title={deleteDisabled ? 'Wait for the portrait transition to finish' : undefined}
+        className="flex items-center gap-2 w-full px-4 py-2 bg-red-950 hover:bg-red-900 border border-red-800 text-red-400 rounded-lg text-sm font-medium transition-colors mt-4 disabled:opacity-50 disabled:pointer-events-none"
       >
-        Delete Character
+        {isVariant ? 'Delete variant' : 'Delete character'}
       </button>
     </div>
+    </>
   )
 }

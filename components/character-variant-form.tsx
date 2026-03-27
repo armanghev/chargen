@@ -16,9 +16,12 @@ const MODEL_OPTIONS: { key: ModelKey; label: string; description: string }[] = [
 export function CharacterVariantForm({
   charId,
   projectId,
+  disabled = false,
 }: {
   charId: string
   projectId: string
+  /** When true, form is inactive (e.g. portrait carousel is mid-transition). */
+  disabled?: boolean
 }) {
   const router = useRouter()
   const [instruction, setInstruction] = useState('')
@@ -27,6 +30,7 @@ export function CharacterVariantForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (disabled) return
     if (!instruction.trim()) {
       toast.error('Describe the changes you want')
       return
@@ -49,8 +53,10 @@ export function CharacterVariantForm({
     }
   }
 
+  const formLocked = loading || disabled
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className={`space-y-4 ${disabled && !loading ? 'opacity-60' : ''}`}>
       <div>
         <label
           htmlFor="variant-instruction"
@@ -68,8 +74,8 @@ export function CharacterVariantForm({
           onChange={(e) => setInstruction(e.target.value)}
           rows={4}
           placeholder="e.g. Winter coat and scarf, soft snowfall, blue hour lighting…"
-          className="w-full px-3 py-2 bg-input border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-ring/40"
-          disabled={loading}
+          className="w-full resize-none px-3 py-2 bg-input border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-ring/40"
+          disabled={formLocked}
         />
       </div>
 
@@ -86,7 +92,7 @@ export function CharacterVariantForm({
               key={opt.key}
               type="button"
               onClick={() => setModelKey(opt.key)}
-              disabled={loading}
+              disabled={formLocked}
               className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                 modelKey === opt.key
                   ? 'bg-primary text-primary-foreground'
@@ -104,10 +110,10 @@ export function CharacterVariantForm({
 
       <button
         type="submit"
-        disabled={loading}
+        disabled={formLocked}
         className="w-full px-4 py-2.5 bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none text-primary-foreground rounded-lg text-sm font-medium transition-colors"
       >
-        {loading ? 'Generating variant…' : 'Generate variant'}
+        {loading ? 'Generating variant…' : disabled ? 'Switch portrait first…' : 'Generate variant'}
       </button>
     </form>
   )

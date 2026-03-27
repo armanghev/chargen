@@ -160,16 +160,44 @@ export async function createCharacter(data: {
   return row
 }
 
-export async function deleteCharacter(id: string, userId: string) {
+/** All descendants of `characterId` (not including the root), breadth-first. */
+export async function getDescendantCharacters(
+  characterId: string,
+  userId: string
+): Promise<(typeof characters.$inferSelect)[]> {
+  const result: (typeof characters.$inferSelect)[] = []
+  const queue: string[] = [characterId]
+  while (queue.length > 0) {
+    const parentId = queue.shift()!
+    const children = await db
+      .select()
+      .from(characters)
+      .where(
+        and(eq(characters.parentCharacterId, parentId), eq(characters.userId, userId))
+      )
+    for (const c of children) {
+      result.push(c)
+      queue.push(c.id)
+    }
+  }
+  return result
+}
+
+export async function deleteCharacter(
+  id: string,
+  userId: string
+): Promise<{ r2Keys: string[] } | null> {
   const [row] = await db
     .select({ r2Key: characters.r2Key })
     .from(characters)
     .where(and(eq(characters.id, id), eq(characters.userId, userId)))
   if (!row) return null
+  const descendants = await getDescendantCharacters(id, userId)
+  const r2Keys = [row.r2Key, ...descendants.map((d) => d.r2Key)]
   await db
     .delete(characters)
     .where(and(eq(characters.id, id), eq(characters.userId, userId)))
-  return row
+  return { r2Keys }
 }
 
 export async function updateCharacterImage(

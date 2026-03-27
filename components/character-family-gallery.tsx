@@ -57,6 +57,7 @@ export function CharacterFamilyGallery({
   removeBgEnabled,
 }: Props) {
   const galleryRef = useRef<HTMLDivElement>(null)
+  const rightColumnRef = useRef<HTMLDivElement>(null)
   const pointerStartX = useRef<number | null>(null)
   const animating = useRef(false)
   const prefersReducedMotion = usePrefersReducedMotion()
@@ -81,6 +82,10 @@ export function CharacterFamilyGallery({
     setMainPortraitLoaded(true)
   }, [])
 
+  // Only react to route identity (initial portrait), not when `members` gets a new array
+  // reference from the server — otherwise we snap selection back to the URL’s character
+  // after refresh while the user had swiped to another family member, and Delete would
+  // target the wrong row (often the root → cascade-deletes every variant).
   useEffect(() => {
     const i = members.findIndex((m) => m.id === initialSelectedId)
     if (i < 0) return
@@ -90,7 +95,9 @@ export function CharacterFamilyGallery({
       animating.current = false
       return i
     })
-  }, [initialSelectedId, members])
+    // members: read for findIndex only when initialSelectedId changes (new route)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally omit members
+  }, [initialSelectedId])
 
   // Keep the URL in sync for sharing/bookmarks without router.replace — that would
   // soft-navigate and refetch RSC payloads for each /characters/[id] route even though
@@ -107,6 +114,7 @@ export function CharacterFamilyGallery({
   const selected = members[index] ?? members[0]
   const total = members.length
   const hasNav = total > 1
+  const portraitTransitioning = Boolean(slide && !prefersReducedMotion)
 
   useEffect(() => {
     if (!mainPortraitLoaded || total <= 1) return
@@ -137,7 +145,8 @@ export function CharacterFamilyGallery({
     setIndex((i) => {
       const next = (i - 1 + total) % total
       setSlide({ from: i, to: next, dir: slideDirection(i, next, total) })
-      return next
+      // Keep index on `from` until the transition ends so actions match the visible portrait.
+      return i
     })
   }, [hasNav, total, prefersReducedMotion])
 
@@ -151,7 +160,7 @@ export function CharacterFamilyGallery({
     setIndex((i) => {
       const next = (i + 1) % total
       setSlide({ from: i, to: next, dir: slideDirection(i, next, total) })
-      return next
+      return i
     })
   }, [hasNav, total, prefersReducedMotion])
 
@@ -172,7 +181,7 @@ export function CharacterFamilyGallery({
           to: targetIdx,
           dir: slideDirection(currentIdx, targetIdx, total),
         })
-        return targetIdx
+        return currentIdx
       })
       return true
     },
@@ -199,6 +208,7 @@ export function CharacterFamilyGallery({
   const onSlideTransitionEnd = useCallback(() => {
     if (!slide) return
     animating.current = false
+    setIndex(slide.to)
     setSlide(null)
     setSlideEntered(false)
   }, [slide])
@@ -218,6 +228,31 @@ export function CharacterFamilyGallery({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [hasNav, goPrev, goNext])
+
+  // On lg, forward wheel deltas to the right column when the pointer is elsewhere so
+  // the pane scrolls without hovering the scrollbar area. At scroll bounds, allow the
+  // default so the page can still scroll.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onWheel = (e: WheelEvent) => {
+      if (!mq.matches) return
+      const el = rightColumnRef.current
+      if (!el) return
+      if (el.contains(e.target as Node)) return
+      if (el.scrollHeight <= el.clientHeight + 1) return
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight)
+      const dy = e.deltaY
+      const atTop = el.scrollTop <= 0
+      const atBottom = el.scrollTop >= maxScroll - 1
+      if (dy < 0 && atTop) return
+      if (dy > 0 && atBottom) return
+      e.preventDefault()
+      el.scrollTop = Math.min(maxScroll, Math.max(0, el.scrollTop + dy))
+    }
+    const wheelOpts: AddEventListenerOptions = { capture: true, passive: false }
+    document.addEventListener('wheel', onWheel, wheelOpts)
+    return () => document.removeEventListener('wheel', onWheel, wheelOpts)
+  }, [])
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -301,14 +336,15 @@ export function CharacterFamilyGallery({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
-        <div
-          ref={galleryRef}
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-          className="relative aspect-square rounded-2xl overflow-hidden bg-muted touch-pan-y"
-        >
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start lg:items-stretch lg:min-h-0 lg:h-[calc(100dvh-11rem)]">
+        <div className="flex items-center justify-center min-h-0 lg:min-h-0 lg:h-full">
+          <div
+            ref={galleryRef}
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
+            className="relative aspect-square w-full max-h-full rounded-2xl overflow-hidden bg-muted touch-pan-y"
+          >
           {slide && !prefersReducedMotion ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -390,9 +426,13 @@ export function CharacterFamilyGallery({
               </div>
             </>
           )}
+          </div>
         </div>
 
-        <div className="space-y-6 min-w-0">
+        <div
+          ref={rightColumnRef}
+          className="space-y-6 min-w-0 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none] lg:[-ms-overflow-style:none] lg:[&::-webkit-scrollbar]:hidden"
+        >
           <div>
             <div className="flex items-end gap-2">
             <h1 className="text-3xl font-bold text-foreground">{selected.name}</h1>
@@ -467,6 +507,13 @@ export function CharacterFamilyGallery({
             imageUrl={selected.imageUrl}
             charName={selected.name}
             removeBgEnabled={removeBgEnabled}
+            isVariant={selected.parentCharacterId != null}
+            afterDeleteHref={
+              parent
+                ? `/projects/${projectId}/characters/${parent.id}`
+                : undefined
+            }
+            deleteDisabled={portraitTransitioning}
           />
 
           <div className="border border-border rounded-xl p-6 bg-card/80">
@@ -475,7 +522,11 @@ export function CharacterFamilyGallery({
               Variants are based on the portrait shown on the left. Switch images to pick a
               different starting portrait, then describe your edit below.
             </p>
-            <CharacterVariantForm charId={selected.id} projectId={projectId} />
+            <CharacterVariantForm
+              charId={selected.id}
+              projectId={projectId}
+              disabled={portraitTransitioning}
+            />
           </div>
         </div>
       </div>

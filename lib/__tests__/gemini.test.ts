@@ -2,9 +2,25 @@ import { describe, it, expect } from 'vitest'
 import {
   buildCharacterMetadata,
   generateCharacterImage,
+  parseLlmJson,
 } from '../gemini'
 
 const hasGemini = !!process.env.GEMINI_API_KEY
+
+describe('parseLlmJson', () => {
+  it('repairs literal newlines inside JSON string values (Gemini sometimes emits these)', () => {
+    // Unescaped newline inside "imagePrompt" — JSON.parse throws Bad control character
+    const broken = `{"name":"x","traits":[],"imagePrompt":"first line
+second line"}`
+    expect(() => JSON.parse(broken)).toThrow()
+    const parsed = parseLlmJson<{ name: string; traits: string[]; imagePrompt: string }>(
+      broken
+    )
+    expect(parsed.name).toBe('x')
+    expect(parsed.imagePrompt).toContain('first line')
+    expect(parsed.imagePrompt).toContain('second line')
+  })
+})
 
 describe.skipIf(!hasGemini)('buildCharacterMetadata', () => {
   it(

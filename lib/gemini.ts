@@ -67,6 +67,29 @@ export function modelSupportsReferenceImages(modelKey: ModelKey): boolean {
 
 const TEXT_MODEL = 'gemini-2.5-flash'
 
+/**
+ * Gemini sometimes returns JSON with literal newlines / control chars inside string values.
+ * JSON.parse rejects those; replacing U+0000–U+001F with spaces fixes the common case.
+ */
+export function parseLlmJson<T>(raw: string): T {
+  const s = raw
+    .replace(/^```json\n?/i, '')
+    .replace(/\n?```$/i, '')
+    .trim()
+    .replace(/\uFEFF/g, '')
+  try {
+    return JSON.parse(s) as T
+  } catch (first) {
+    const repaired = s.replace(/[\u0000-\u001F]/g, ' ')
+    try {
+      return JSON.parse(repaired) as T
+    } catch {
+      const msg = first instanceof Error ? first.message : String(first)
+      throw new Error(`Model returned invalid JSON (${msg})`)
+    }
+  }
+}
+
 export async function buildCharacterMetadata(
   description: string
 ): Promise<CharacterMetadata> {
@@ -83,9 +106,7 @@ Respond ONLY with valid JSON, no markdown.`
 
   const result = await model.generateContent(prompt, { timeout: TEXT_REQUEST_MS })
   const text = result.response.text().trim()
-
-  const json = text.replace(/^```json\n?/, '').replace(/\n?```$/, '')
-  return JSON.parse(json) as CharacterMetadata
+  return parseLlmJson<CharacterMetadata>(text)
 }
 
 export async function generateCharacterImage(
@@ -224,8 +245,7 @@ Respond ONLY with valid JSON, no markdown.`
 
   const result = await model.generateContent(prompt, { timeout: TEXT_REQUEST_MS })
   const text = result.response.text().trim()
-  const json = text.replace(/^```json\n?/, '').replace(/\n?```$/, '')
-  return JSON.parse(json) as VariantMetadata
+  return parseLlmJson<VariantMetadata>(text)
 }
 
 /** Image-to-image variant: uses the base portrait as the sole reference. Requires Flash or Pro. */
