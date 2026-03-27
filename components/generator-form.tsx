@@ -136,7 +136,8 @@ export function GeneratorForm({
   const [description, setDescription] = useState('')
   const [imagePrompt, setImagePrompt] = useState('')
   const [charName, setCharName] = useState('')
-  const [traitsRaw, setTraitsRaw] = useState('')
+  const [traits, setTraits] = useState<string[]>([])
+  const [traitDraft, setTraitDraft] = useState('')
   const [modelKey, setModelKey] = useState<ModelKey>('flash')
   const [references, setReferences] = useState<ReferenceItem[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -220,6 +221,9 @@ export function GeneratorForm({
           toast.error('Reference images require Flash or Pro')
           return
         }
+        const traitsRaw = [...traits, traitDraft.trim()]
+          .filter(Boolean)
+          .join(',')
         res = await generateAdvancedAction(
           projectId,
           imagePrompt.trim(),
@@ -292,20 +296,76 @@ export function GeneratorForm({
                 <input
                   value={charName}
                   onChange={(e) => setCharName(e.target.value)}
-                  className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
+                  className="h-[42px] min-h-[42px] w-full bg-input border border-border rounded-lg px-3 py-1.5 text-foreground text-sm placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring/40"
                   placeholder="Aria Voss"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-sm text-muted-foreground mb-1">
-                  Traits (comma-separated)
+                  Traits
                 </label>
-                <input
-                  value={traitsRaw}
-                  onChange={(e) => setTraitsRaw(e.target.value)}
-                  className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
-                  placeholder="brave, witty, loyal"
-                />
+                <div className="flex min-h-[42px] w-full flex-wrap items-center gap-1.5 rounded-lg border border-border bg-input px-2 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring/40">
+                  {traits.map((t, i) => (
+                    <span
+                      key={`${i}-${t}`}
+                      className="inline-flex max-w-full items-center gap-0.5 rounded-full border border-border bg-muted/80 pl-2.5 pr-1 py-0.5 text-foreground"
+                    >
+                      <span className="max-w-[200px] truncate" title={t}>
+                        {t}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTraits((prev) => prev.filter((_, j) => j !== i))
+                        }
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
+                        aria-label={`Remove trait ${t}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    value={traitDraft}
+                    onChange={(e) => {
+                      const v = e.target.value
+                      if (!v.includes(',')) {
+                        setTraitDraft(v)
+                        return
+                      }
+                      const parts = v.split(',')
+                      const last = parts.pop() ?? ''
+                      setTraits((prev) => {
+                        const next = [...prev]
+                        for (const p of parts) {
+                          const piece = p.trim()
+                          if (piece) next.push(piece)
+                        }
+                        return next
+                      })
+                      setTraitDraft(last)
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing) return
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        const t = traitDraft.trim()
+                        if (!t) return
+                        setTraits((prev) => [...prev, t])
+                        setTraitDraft('')
+                        return
+                      }
+                      if (e.key === 'Backspace' && !traitDraft && traits.length > 0) {
+                        e.preventDefault()
+                        setTraits((prev) => prev.slice(0, -1))
+                      }
+                    }}
+                    className="min-w-[10ch] flex-1 bg-transparent py-1 text-foreground outline-none placeholder:text-foreground/40"
+                    placeholder={
+                      traits.length ? 'Add another…' : 'Type a trait, Enter or comma'
+                    }
+                  />
+                </div>
               </div>
             </div>
             <div>
