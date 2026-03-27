@@ -58,14 +58,14 @@ Tests may use `CHARGEN_TEST_API_KEY`, `RUN_API_INTEGRATION` (see `lib/__tests__/
 ## Commands
 
 ```bash
-npm run dev          # Next dev
-npm run build        # Production build
-npm run lint         # ESLint (eslint-config-next)
-npm run test         # Vitest (once)
-npm run test:watch   # Vitest watch
-npm run db:generate  # Drizzle migrations from schema
-npm run db:migrate   # Apply migrations
-npm run db:studio    # Drizzle Studio
+pnpm dev             # Next dev
+pnpm build           # Production build
+pnpm lint            # ESLint (eslint-config-next)
+pnpm test            # Vitest (once)
+pnpm test:watch      # Vitest watch
+pnpm db:generate     # Drizzle migrations from schema
+pnpm db:migrate      # Apply migrations
+pnpm db:studio       # Drizzle Studio
 ```
 
 ## Conventions for changes
@@ -74,7 +74,7 @@ npm run db:studio    # Drizzle Studio
 - **Server Actions body size**: `next.config.ts` sets `experimental.serverActions.bodySizeLimit` — large payloads must stay justified.
 - **New routes**: If a page should be reachable without login, add it to the public matcher in `proxy.ts` (and ensure API routes enforce auth correctly).
 - **Schema changes**: Edit `db/schema.ts`, run `db:generate`, review `drizzle/` output, then `db:migrate` in appropriate environments.
-- **Lint**: Run `npm run lint` before finishing substantive edits.
+- **Lint**: Run `pnpm lint` before finishing substantive edits.
 
 ## Testing
 
