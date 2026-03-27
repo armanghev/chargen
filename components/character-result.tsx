@@ -1,12 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { toast } from 'sonner'
-import {
-  saveCharacterAction,
-  type GenerateResult,
-} from '@/app/(app)/projects/[id]/generate/actions'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import type { GenerateResult } from '@/app/(app)/projects/[id]/generate/actions'
 
 type Props = {
   result: GenerateResult
@@ -14,24 +9,6 @@ type Props = {
 }
 
 export function CharacterResult({ result, projectId }: Props) {
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const router = useRouter()
-
-  async function handleSave() {
-    setSaving(true)
-    try {
-      await saveCharacterAction(projectId, result)
-      toast.success('Character saved!')
-      setSaved(true)
-      router.prefetch(`/projects/${projectId}`)
-    } catch {
-      toast.error('Failed to save character')
-    } finally {
-      setSaving(false)
-    }
-  }
-
   return (
     <div className="space-y-4">
       <div className="relative aspect-square rounded-xl overflow-hidden bg-neutral-800">
@@ -60,14 +37,14 @@ export function CharacterResult({ result, projectId }: Props) {
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={handleSave}
-        disabled={saving || saved}
-        className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-sm font-medium transition-colors"
+      <p className="text-sm text-emerald-400/90">Saved to this project.</p>
+
+      <Link
+        href={`/projects/${projectId}/characters/${result.characterId}`}
+        className="block w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium text-center transition-colors"
       >
-        {saved ? 'Saved ✓' : saving ? 'Saving…' : 'Save to Project'}
-      </button>
+        Open character
+      </Link>
     </div>
   )
 }

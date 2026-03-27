@@ -23,6 +23,7 @@ export type GenerateResult = {
   traits: string[]
   promptUsed: string
   modelUsed: string
+  characterId: string
 }
 
 export async function generateSimpleAction(
@@ -41,6 +42,19 @@ export async function generateSimpleAction(
   const r2Key = `characters/${userId}/${projectId}/draft/${Date.now()}.${ext}`
   const imageUrl = await uploadToR2(r2Key, result.imageBuffer, result.mimeType)
 
+  await ensureClerkUserInDb(userId)
+  const character = await createCharacter({
+    projectId,
+    userId,
+    name: result.name,
+    traits: result.traits,
+    promptUsed: result.promptUsed,
+    modelUsed: result.modelUsed,
+    imageUrl,
+    r2Key,
+  })
+  revalidatePath(`/projects/${projectId}`)
+
   return {
     imageUrl,
     r2Key,
@@ -49,6 +63,7 @@ export async function generateSimpleAction(
     traits: result.traits,
     promptUsed: result.promptUsed,
     modelUsed: result.modelUsed,
+    characterId: character.id,
   }
 }
 
@@ -80,6 +95,19 @@ export async function generateAdvancedAction(
   const r2Key = `characters/${userId}/${projectId}/draft/${Date.now()}.${ext}`
   const imageUrl = await uploadToR2(r2Key, result.imageBuffer, result.mimeType)
 
+  await ensureClerkUserInDb(userId)
+  const character = await createCharacter({
+    projectId,
+    userId,
+    name: result.name,
+    traits: result.traits,
+    promptUsed: result.promptUsed,
+    modelUsed: result.modelUsed,
+    imageUrl,
+    r2Key,
+  })
+  revalidatePath(`/projects/${projectId}`)
+
   return {
     imageUrl,
     r2Key,
@@ -88,37 +116,6 @@ export async function generateAdvancedAction(
     traits: result.traits,
     promptUsed: result.promptUsed,
     modelUsed: result.modelUsed,
+    characterId: character.id,
   }
-}
-
-export async function saveCharacterAction(
-  projectId: string,
-  data: GenerateResult
-): Promise<{ id: string }> {
-  const { userId } = await auth()
-  if (!userId) redirect('/sign-in')
-
-  const project = await getProjectById(projectId, userId)
-  if (!project) throw new Error('Project not found')
-
-  await ensureClerkUserInDb(userId)
-
-  const keyPrefix = `characters/${userId}/${projectId}/`
-  if (!data.r2Key.startsWith(keyPrefix)) {
-    throw new Error('Invalid image reference')
-  }
-
-  const character = await createCharacter({
-    projectId,
-    userId,
-    name: data.name,
-    traits: data.traits,
-    promptUsed: data.promptUsed,
-    modelUsed: data.modelUsed,
-    imageUrl: data.imageUrl,
-    r2Key: data.r2Key,
-  })
-
-  revalidatePath(`/projects/${projectId}`)
-  return { id: character.id }
 }
