@@ -34,10 +34,11 @@ export function LandingCharacterPreview({
           <Image
             src={imageSrc}
             alt={alt}
-            width={400}
-            height={400}
+            width={1024}
+            height={1024}
+            quality={92}
             className="h-full w-full object-cover"
-            sizes="(max-width: 768px) 45vw, 200px"
+            sizes="(max-width: 640px) 42vw, (max-width: 1024px) 31vw, 400px"
           />
         ) : (
           <PortraitPlaceholder className="h-full w-full" />

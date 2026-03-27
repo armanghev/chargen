@@ -46,7 +46,7 @@ export function LandingPage() {
                 'radial-gradient(circle at 40% 40%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 68%)',
             }}
           />
-          <div className="relative mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.85fr)] lg:items-center lg:gap-16">
+          <div className="relative mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:items-center lg:gap-12 xl:gap-16">
             <div>
               <p className="landing-hero-item landing-delay-1 font-(family-name:--font-lora) text-sm font-medium italic text-muted-foreground">
                 AI character generation for storytellers
@@ -78,7 +78,7 @@ export function LandingPage() {
               </div>
             </div>
 
-            <div className="relative flex justify-center lg:justify-end">
+            <div className="relative flex w-full justify-center lg:justify-end lg:min-w-0">
               <HeroProjectPreview />
             </div>
           </div>
