@@ -3,6 +3,7 @@ import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getProjectById, getCharactersByProject } from '@/db/queries'
 import { TraitFilter } from '@/components/trait-filter'
+import { ProjectGalleryEmpty } from '@/components/project-gallery-empty'
 
 export default async function ProjectPage({
   params,
@@ -46,15 +47,7 @@ export default async function ProjectPage({
       </div>
 
       {characters.length === 0 ? (
-        <div className="text-center py-24 text-muted-foreground">
-          <p className="text-lg mb-2">No characters yet</p>
-          <Link
-            href={`/projects/${project.id}/generate`}
-            className="text-sm text-primary underline underline-offset-2 hover:bg-primary/10 rounded px-1 transition-colors"
-          >
-            Generate your first character →
-          </Link>
-        </div>
+        <ProjectGalleryEmpty projectId={project.id} />
       ) : (
         <TraitFilter
           characters={characters.map((c) => ({
