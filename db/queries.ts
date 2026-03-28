@@ -72,6 +72,17 @@ export async function getCharactersByProject(projectId: string, userId: string) 
     .orderBy(desc(characters.createdAt))
 }
 
+/** All character rows for the project (roots and variants), newest first. */
+export async function getAllCharactersByProject(projectId: string, userId: string) {
+  return db
+    .select()
+    .from(characters)
+    .where(
+      and(eq(characters.projectId, projectId), eq(characters.userId, userId))
+    )
+    .orderBy(desc(characters.createdAt))
+}
+
 export async function getCharacterById(id: string, userId: string) {
   const [row] = await db
     .select()
