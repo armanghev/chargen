@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { auth } from '@clerk/nextjs/server'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -41,18 +42,26 @@ export default async function ProjectPage({
       {characters.length === 0 ? (
         <ProjectGalleryEmpty projectId={project.id} />
       ) : (
-        <ProjectCharacterGallery
-          characters={characters.map((c) => ({
-            id: c.id,
-            projectId: project.id,
-            name: c.name,
-            traits: c.traits,
-            imageUrl: c.imageUrl,
-            createdAt: c.createdAt,
-            isVariant: c.parentCharacterId != null,
-          }))}
-          projectId={project.id}
-        />
+        <Suspense
+          fallback={
+            <div className="py-12 text-center text-sm text-muted-foreground">
+              Loading gallery…
+            </div>
+          }
+        >
+          <ProjectCharacterGallery
+            characters={characters.map((c) => ({
+              id: c.id,
+              projectId: project.id,
+              name: c.name,
+              traits: c.traits,
+              imageUrl: c.imageUrl,
+              createdAt: c.createdAt,
+              isVariant: c.parentCharacterId != null,
+            }))}
+            projectId={project.id}
+          />
+        </Suspense>
       )}
     </div>
   )

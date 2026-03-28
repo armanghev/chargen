@@ -1,7 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { CharacterCard } from '@/components/character-card'
+import { filterCharactersBySearchQuery } from '@/lib/character-search-filter'
 import { filterCharactersByTraits } from '@/lib/character-trait-filter'
 
 export type ProjectGalleryCharacter = {
@@ -21,6 +23,18 @@ type Props = {
 
 /** Renders the full character grid with optional trait chips. Virtualise if projects routinely exceed ~200 cards. */
 export function ProjectCharacterGallery({ characters, projectId }: Props) {
+  const searchParams = useSearchParams()
+  const pathname = usePathname()
+  const router = useRouter()
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const qFromUrl = searchParams.get('q') ?? ''
+  const [searchQuery, setSearchQuery] = useState(qFromUrl)
+
+  useEffect(() => {
+    setSearchQuery(qFromUrl)
+  }, [qFromUrl])
+
   const [activeTraits, setActiveTraits] = useState<string[]>([])
 
   const allTraits = useMemo(() => {
@@ -29,10 +43,45 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
     return Array.from(set).sort()
   }, [characters])
 
-  const filtered = useMemo(
-    () => filterCharactersByTraits(characters, activeTraits),
-    [characters, activeTraits]
+  const searchFiltered = useMemo(
+    () => filterCharactersBySearchQuery(characters, searchQuery),
+    [characters, searchQuery]
   )
+
+  const filtered = useMemo(
+    () => filterCharactersByTraits(searchFiltered, activeTraits),
+    [searchFiltered, activeTraits]
+  )
+
+  const hasSearch = searchQuery.trim().length > 0
+
+  function pushQueryToUrl(nextRaw: string) {
+    const params = new URLSearchParams(searchParams.toString())
+    const trimmed = nextRaw.trim()
+    if (trimmed === '') {
+      params.delete('q')
+    } else {
+      params.set('q', trimmed)
+    }
+    const qs = params.toString()
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+  }
+
+  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const value = e.target.value
+    setSearchQuery(value)
+    pushQueryToUrl(value)
+  }
+
+  function clearSearch() {
+    setSearchQuery('')
+    pushQueryToUrl('')
+    inputRef.current?.focus()
+  }
+
+  function clearTraits() {
+    setActiveTraits([])
+  }
 
   function toggleTrait(trait: string) {
     setActiveTraits((prev) =>
@@ -42,6 +91,38 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
 
   return (
     <div>
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex flex-1 flex-col gap-2 sm:max-w-md">
+          <label
+            htmlFor="character-gallery-search"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Search
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              ref={inputRef}
+              id="character-gallery-search"
+              type="search"
+              value={searchQuery}
+              onChange={handleSearchChange}
+              placeholder="Search by name or trait…"
+              autoComplete="off"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            {hasSearch && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="shrink-0 rounded-lg border border-border bg-muted px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       {allTraits.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-6">
           <span className="text-xs text-muted-foreground">Filter by trait:</span>
@@ -63,7 +144,7 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
           {activeTraits.length > 0 && (
             <button
               type="button"
-              onClick={() => setActiveTraits([])}
+              onClick={clearTraits}
               className="text-xs text-muted-foreground hover:text-foreground transition-colors ml-1"
             >
               Clear all
@@ -74,7 +155,21 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
 
       {filtered.length === 0 ? (
         <div className="py-12 text-center">
-          {activeTraits.length > 0 ? (
+          {hasSearch && activeTraits.length === 0 ? (
+            <div className="mx-auto max-w-sm space-y-4">
+              <p className="text-sm text-muted-foreground">
+                No matches for your search. Try a different term or clear the
+                search to see everyone in this project.
+              </p>
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                Clear search
+              </button>
+            </div>
+          ) : !hasSearch && activeTraits.length > 0 ? (
             <div className="mx-auto max-w-sm space-y-4">
               <p className="text-sm text-muted-foreground">
                 No characters match these filters. Try removing a trait or clear
@@ -82,7 +177,7 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
               </p>
               <button
                 type="button"
-                onClick={() => setActiveTraits([])}
+                onClick={clearTraits}
                 className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 Clear filters
@@ -91,6 +186,29 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
                 Tip: fewer selected traits means more matches (characters need all
                 selected traits).
               </p>
+            </div>
+          ) : hasSearch && activeTraits.length > 0 ? (
+            <div className="mx-auto max-w-sm space-y-4">
+              <p className="text-sm text-muted-foreground">
+                No characters match your search and selected traits. Try
+                clearing one or both.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className="inline-flex rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
+                >
+                  Clear search
+                </button>
+                <button
+                  type="button"
+                  onClick={clearTraits}
+                  className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                >
+                  Clear trait filters
+                </button>
+              </div>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
