@@ -105,7 +105,7 @@ export function HeroProjectPreview() {
       role="region"
       aria-label="Sample project workspace with a character grid, matching the CharGen app layout"
     >
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[8px_14px_0_color-mix(in_oklab,var(--primary)_10%,transparent)] ring-1 ring-black/4 dark:ring-white/6 lg:rounded-lg lg:shadow-[10px_18px_0_color-mix(in_oklab,var(--primary)_10%,transparent)]">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[8px_14px_0_color-mix(in_oklab,var(--primary)_10%,transparent)] ring-1 ring-black/4 lg:rounded-lg lg:shadow-[10px_18px_0_color-mix(in_oklab,var(--primary)_10%,transparent)]">
         <div
           className="flex items-center gap-2 border-b border-border/80 bg-muted/50 px-3 py-2 lg:px-3 lg:py-2"
           aria-hidden

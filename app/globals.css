@@ -33,6 +33,9 @@
   --color-ring: var(--ring);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  /* Modal overlays and skip link — single source for z-* utilities */
+  --z-modal: 100;
+  --z-skip-link: 200;
   --font-sans: var(--font-syne), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-lora), ui-serif, Georgia, serif;
 }

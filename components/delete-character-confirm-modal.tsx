@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef } from 'react'
 
+import { getFocusableIn } from '@/lib/focus-trap'
+
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -22,6 +24,8 @@ export function DeleteCharacterConfirmModal({
 }: Props) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -43,8 +47,36 @@ export function DeleteCharacterConfirmModal({
 
   useEffect(() => {
     if (!open) return
-    const t = window.setTimeout(() => panelRef.current?.querySelector<HTMLElement>('button')?.focus(), 0)
-    return () => window.clearTimeout(t)
+    previousFocusRef.current = document.activeElement as HTMLElement | null
+    const t = window.setTimeout(() => cancelRef.current?.focus(), 0)
+    return () => {
+      window.clearTimeout(t)
+      queueMicrotask(() => previousFocusRef.current?.focus?.())
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const panel = panelRef.current
+    if (!panel) return
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Tab') return
+      const nodes = getFocusableIn(panel)
+      if (nodes.length === 0) return
+      const first = nodes[0]!
+      const last = nodes[nodes.length - 1]!
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    panel.addEventListener('keydown', onKeyDown)
+    return () => panel.removeEventListener('keydown', onKeyDown)
   }, [open])
 
   if (!open) return null
@@ -54,14 +86,15 @@ export function DeleteCharacterConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-100 flex items-center justify-center p-4"
+      className="fixed inset-0 z-modal flex items-center justify-center p-4"
       role="presentation"
     >
       <button
         type="button"
+        tabIndex={-1}
         aria-label="Close"
         disabled={pending}
-        className="absolute inset-0 bg-[#2a2118]/45 backdrop-blur-[2px] transition-opacity disabled:pointer-events-none"
+        className="absolute inset-0 bg-foreground/45 backdrop-blur-[2px] transition-opacity disabled:pointer-events-none"
         onClick={() => !pending && onOpenChange(false)}
       />
       <div
@@ -86,6 +119,7 @@ export function DeleteCharacterConfirmModal({
         </p>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
           <button
+            ref={cancelRef}
             type="button"
             disabled={pending}
             onClick={() => onOpenChange(false)}
@@ -96,6 +130,7 @@ export function DeleteCharacterConfirmModal({
           <button
             type="button"
             disabled={pending}
+            aria-busy={pending}
             onClick={() => void onConfirm()}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-800 bg-red-950 px-4 py-2.5 text-sm font-medium text-red-400 transition-colors hover:bg-red-900 disabled:opacity-50"
           >

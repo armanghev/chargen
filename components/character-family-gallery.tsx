@@ -9,6 +9,15 @@ import { formatModelUsedForDisplay } from '@/lib/gemini'
 const SLIDE_MS = 320
 const SLIDE_EASE = 'cubic-bezier(0.25, 1, 0.5, 1)'
 
+function isEditableTarget(el: EventTarget | null): boolean {
+  if (!el || !(el instanceof Element)) return false
+  const node = el as HTMLElement
+  if (node.isContentEditable) return true
+  const tag = node.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
+  return node.closest('[contenteditable="true"]') != null
+}
+
 function slideDirection(from: number, to: number, total: number): 1 | -1 {
   const forward = (from + 1) % total === to
   if (forward) return 1
@@ -216,14 +225,11 @@ export function CharacterFamilyGallery({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!hasNav) return
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault()
-        goPrev()
-      }
-      if (e.key === 'ArrowRight') {
-        e.preventDefault()
-        goNext()
-      }
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      if (isEditableTarget(document.activeElement)) return
+      e.preventDefault()
+      if (e.key === 'ArrowLeft') goPrev()
+      else goNext()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -437,11 +443,11 @@ export function CharacterFamilyGallery({
             <div className="flex items-end gap-2">
             <h1 className="text-3xl font-bold text-foreground">{selected.name}</h1>
             {parent && (
-              <p className="text-sm text-amber-200/90 mt-2">
+              <p className="text-sm text-muted-foreground mt-2">
                 Variant of{' '}
                 <a
                   href={`/projects/${projectId}/characters/${parent.id}`}
-                  className="underline hover:text-amber-100"
+                  className="font-medium text-amber-950 underline decoration-amber-900/35 hover:text-foreground hover:decoration-foreground/40"
                   onClick={(e) => {
                     if (
                       e.metaKey ||

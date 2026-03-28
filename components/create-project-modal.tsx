@@ -1,12 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createProjectAction } from '@/app/(app)/projects/actions'
 import { toast } from 'sonner'
+
+import { getFocusableIn } from '@/lib/focus-trap'
 
 export function CreateProjectModal() {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+  const nameId = useId()
+  const descriptionId = useId()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -23,6 +29,50 @@ export function CreateProjectModal() {
     }
   }
 
+  useEffect(() => {
+    if (!open) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    previousFocusRef.current = document.activeElement as HTMLElement | null
+    return () => {
+      document.body.style.overflow = prev
+      queueMicrotask(() => previousFocusRef.current?.focus?.())
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !pending) setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, pending])
+
+  useEffect(() => {
+    if (!open) return
+    const panel = panelRef.current
+    if (!panel) return
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Tab') return
+      const nodes = getFocusableIn(panel)
+      if (nodes.length === 0) return
+      const first = nodes[0]!
+      const last = nodes[nodes.length - 1]!
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    panel.addEventListener('keydown', onKeyDown)
+    return () => panel.removeEventListener('keydown', onKeyDown)
+  }, [open])
+
   return (
     <>
       <button
@@ -35,15 +85,14 @@ export function CreateProjectModal() {
 
       {open && (
         <div
-          className="fixed inset-0 bg-foreground/40 flex items-center justify-center z-50"
-          onClick={() => setOpen(false)}
-          onKeyDown={(ev) => ev.key === 'Escape' && setOpen(false)}
+          className="fixed inset-0 z-modal flex items-center justify-center bg-foreground/45"
+          onClick={() => !pending && setOpen(false)}
           role="presentation"
         >
           <div
-            className="bg-card border border-border rounded-xl p-6 w-full max-w-md shadow-lg"
+            ref={panelRef}
+            className="bg-card border border-border rounded-xl p-6 w-full max-w-md shadow-lg mx-4"
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-project-title"
@@ -56,10 +105,14 @@ export function CreateProjectModal() {
             </h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">
+                <label
+                  htmlFor={nameId}
+                  className="block text-sm text-muted-foreground mb-1"
+                >
                   Name *
                 </label>
                 <input
+                  id={nameId}
                   name="name"
                   required
                   autoFocus
@@ -68,10 +121,14 @@ export function CreateProjectModal() {
                 />
               </div>
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">
+                <label
+                  htmlFor={descriptionId}
+                  className="block text-sm text-muted-foreground mb-1"
+                >
                   Description
                 </label>
                 <textarea
+                  id={descriptionId}
                   name="description"
                   rows={2}
                   className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
@@ -81,14 +138,16 @@ export function CreateProjectModal() {
               <div className="flex gap-2 justify-end">
                 <button
                   type="button"
+                  disabled={pending}
                   onClick={() => setOpen(false)}
-                  className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={pending}
+                  aria-busy={pending}
                   className="px-4 py-2 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded-lg text-sm font-medium transition-colors"
                 >
                   {pending ? 'Creating…' : 'Create'}

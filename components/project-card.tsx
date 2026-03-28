@@ -33,7 +33,7 @@ export function ProjectCard({
           <span>{new Date(createdAt).toLocaleDateString()}</span>
         </div>
       </Link>
-      <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="absolute top-3 right-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
         <DeleteProjectButton projectId={id} projectName={name} />
       </div>
     </div>

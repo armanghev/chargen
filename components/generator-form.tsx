@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ChangeEvent,
@@ -86,7 +87,7 @@ function ReferenceImagesBlock({
         onChange={onFilesChange}
       />
       <div className="flex flex-wrap items-center gap-2">
-        {references.map((r) => (
+        {references.map((r, i) => (
           <div
             key={r.id}
             className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-card"
@@ -94,16 +95,22 @@ function ReferenceImagesBlock({
             {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
             <img
               src={r.previewUrl}
-              alt=""
+              alt={
+                r.file.name?.trim()
+                  ? `Reference preview: ${r.file.name}`
+                  : `Reference image ${i + 1}`
+              }
               className="h-full w-full object-cover"
             />
             <button
               type="button"
               onClick={() => onRemove(r.id)}
-              className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded bg-black/60 text-xs text-white hover:bg-black/80"
-              aria-label="Remove reference"
+              className="absolute right-0 top-0 flex min-h-[44px] min-w-[44px] items-start justify-end p-1.5 text-xs text-white hover:opacity-90"
+              aria-label={`Remove reference ${r.file.name?.trim() || i + 1}`}
             >
-              ×
+              <span className="flex h-5 w-5 items-center justify-center rounded bg-black/70 hover:bg-black/85">
+                ×
+              </span>
             </button>
           </div>
         ))}
@@ -143,6 +150,13 @@ export function GeneratorForm({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const referencesRef = useRef(references)
   referencesRef.current = references
+
+  const fid = useId()
+  const idSimpleDesc = `${fid}-simple-desc`
+  const idImagePrompt = `${fid}-image-prompt`
+  const idCharName = `${fid}-char-name`
+  const idTraits = `${fid}-traits`
+  const idModel = `${fid}-model`
 
   useEffect(() => {
     return () => {
@@ -263,10 +277,14 @@ export function GeneratorForm({
 
         {mode === 'simple' ? (
           <div className="space-y-3">
-            <label className="block text-sm text-muted-foreground">
+            <label
+              htmlFor={idSimpleDesc}
+              className="block text-sm text-muted-foreground"
+            >
               Describe your character
             </label>
             <textarea
+              id={idSimpleDesc}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -277,10 +295,14 @@ export function GeneratorForm({
         ) : (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm text-muted-foreground mb-1">
+              <label
+                htmlFor={idImagePrompt}
+                className="block text-sm text-muted-foreground mb-1"
+              >
                 Image prompt
               </label>
               <textarea
+                id={idImagePrompt}
                 value={imagePrompt}
                 onChange={(e) => setImagePrompt(e.target.value)}
                 rows={4}
@@ -290,10 +312,14 @@ export function GeneratorForm({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">
+                <label
+                  htmlFor={idCharName}
+                  className="block text-sm text-muted-foreground mb-1"
+                >
                   Name
                 </label>
                 <input
+                  id={idCharName}
                   value={charName}
                   onChange={(e) => setCharName(e.target.value)}
                   className="h-[42px] min-h-[42px] w-full bg-input border border-border rounded-lg px-3 py-1.5 text-foreground text-sm placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring/40"
@@ -301,7 +327,10 @@ export function GeneratorForm({
                 />
               </div>
               <div className="min-w-0">
-                <label className="block text-sm text-muted-foreground mb-1">
+                <label
+                  htmlFor={idTraits}
+                  className="block text-sm text-muted-foreground mb-1"
+                >
                   Traits
                 </label>
                 <div className="flex min-h-[42px] w-full flex-wrap items-center gap-1.5 rounded-lg border border-border bg-input px-2 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring/40">
@@ -318,14 +347,17 @@ export function GeneratorForm({
                         onClick={() =>
                           setTraits((prev) => prev.filter((_, j) => j !== i))
                         }
-                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground -m-2 p-2"
                         aria-label={`Remove trait ${t}`}
                       >
-                        ×
+                        <span className="flex h-5 w-5 items-center justify-center" aria-hidden>
+                          ×
+                        </span>
                       </button>
                     </span>
                   ))}
                   <input
+                    id={idTraits}
                     value={traitDraft}
                     onChange={(e) => {
                       const v = e.target.value
@@ -368,10 +400,10 @@ export function GeneratorForm({
                 </div>
               </div>
             </div>
-            <div>
-              <label className="block text-sm text-muted-foreground mb-2">
+            <div role="group" aria-labelledby={idModel}>
+              <p id={idModel} className="block text-sm text-muted-foreground mb-2">
                 Model
-              </label>
+              </p>
               <div className="grid grid-cols-3 gap-2">
                 {MODEL_OPTIONS.map((m) => (
                   <button
@@ -420,11 +452,17 @@ export function GeneratorForm({
           type="button"
           onClick={handleGenerate}
           disabled={loading}
+          aria-busy={loading}
           className="w-full py-3 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
         >
           {loading ? (
             <>
-              <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+              <svg
+                className="animate-spin w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                aria-hidden
+              >
                 <circle
                   className="opacity-25"
                   cx="12"

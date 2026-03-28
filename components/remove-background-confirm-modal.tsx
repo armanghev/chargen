@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef } from 'react'
 
+import { getFocusableIn } from '@/lib/focus-trap'
+
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -24,6 +26,8 @@ export function RemoveBackgroundConfirmModal({
 }: Props) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
   /** Only block dismiss while saving; preview step can be cancelled (e.g. slow API). */
   const commitLocked = commitPending
 
@@ -47,22 +51,51 @@ export function RemoveBackgroundConfirmModal({
 
   useEffect(() => {
     if (!open) return
-    const t = window.setTimeout(() => panelRef.current?.querySelector<HTMLElement>('button')?.focus(), 0)
-    return () => window.clearTimeout(t)
+    previousFocusRef.current = document.activeElement as HTMLElement | null
+    const t = window.setTimeout(() => cancelRef.current?.focus(), 0)
+    return () => {
+      window.clearTimeout(t)
+      queueMicrotask(() => previousFocusRef.current?.focus?.())
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const panel = panelRef.current
+    if (!panel) return
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Tab') return
+      const nodes = getFocusableIn(panel)
+      if (nodes.length === 0) return
+      const first = nodes[0]!
+      const last = nodes[nodes.length - 1]!
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    panel.addEventListener('keydown', onKeyDown)
+    return () => panel.removeEventListener('keydown', onKeyDown)
   }, [open])
 
   if (!open) return null
 
   return (
     <div
-      className="fixed inset-0 z-100 flex items-center justify-center p-4"
+      className="fixed inset-0 z-modal flex items-center justify-center p-4"
       role="presentation"
     >
       <button
         type="button"
+        tabIndex={-1}
         aria-label="Close"
         disabled={commitLocked}
-        className="absolute inset-0 bg-[#2a2118]/45 backdrop-blur-[2px] transition-opacity disabled:pointer-events-none"
+        className="absolute inset-0 bg-foreground/45 backdrop-blur-[2px] transition-opacity disabled:pointer-events-none"
         onClick={() => !commitLocked && onOpenChange(false)}
       />
       <div
@@ -127,6 +160,7 @@ export function RemoveBackgroundConfirmModal({
 
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
           <button
+            ref={cancelRef}
             type="button"
             disabled={commitLocked}
             onClick={() => onOpenChange(false)}
@@ -137,6 +171,7 @@ export function RemoveBackgroundConfirmModal({
           <button
             type="button"
             disabled={commitLocked || !previewDataUrl || previewPending}
+            aria-busy={commitPending}
             onClick={() => void onConfirm()}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/50 bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
