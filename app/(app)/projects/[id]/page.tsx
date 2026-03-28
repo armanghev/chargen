@@ -1,8 +1,8 @@
 import { auth } from '@clerk/nextjs/server'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
-import { getProjectById, getCharactersByProject } from '@/db/queries'
-import { TraitFilter } from '@/components/trait-filter'
+import { getProjectById, getAllCharactersByProject } from '@/db/queries'
+import { ProjectCharacterGallery } from '@/components/project-character-gallery'
 import { ProjectGalleryEmpty } from '@/components/project-gallery-empty'
 
 export default async function ProjectPage({
@@ -16,7 +16,7 @@ export default async function ProjectPage({
   const { id } = await params
   const [project, characters] = await Promise.all([
     getProjectById(id, userId),
-    getCharactersByProject(id, userId),
+    getAllCharactersByProject(id, userId),
   ])
 
   if (!project) notFound()
@@ -49,7 +49,7 @@ export default async function ProjectPage({
       {characters.length === 0 ? (
         <ProjectGalleryEmpty projectId={project.id} />
       ) : (
-        <TraitFilter
+        <ProjectCharacterGallery
           characters={characters.map((c) => ({
             id: c.id,
             projectId: project.id,
