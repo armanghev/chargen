@@ -140,6 +140,7 @@ export async function createCharacter(data: {
   imageUrl: string
   r2Key: string
   parentCharacterId?: string | null
+  styleKey?: string | null
 }) {
   const inserted = (await db
     .insert(characters)
@@ -153,6 +154,7 @@ export async function createCharacter(data: {
       imageUrl: data.imageUrl,
       r2Key: data.r2Key,
       parentCharacterId: data.parentCharacterId ?? null,
+      styleKey: data.styleKey ?? null,
     })
     .returning()) as (typeof characters.$inferSelect)[]
   const row = inserted[0]
