@@ -14,9 +14,9 @@ export default async function ProjectsLayout({
   const projects = await getProjectsByUser(userId)
 
   return (
-    <div className="flex gap-6 items-start min-h-[min(100vh,1200px)]">
+    <div className="flex gap-6 items-stretch min-h-[min(100vh,1200px)]">
       <ProjectsSidebar projects={projects} />
-      <div className="flex-1 min-w-0">{children}</div>
+      <div className="flex flex-1 min-h-0 min-w-0 flex-col">{children}</div>
     </div>
   )
 }

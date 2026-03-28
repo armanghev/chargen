@@ -8,6 +8,7 @@ import {
   type ChangeEvent,
   type RefObject,
 } from 'react'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   generateSimpleAction,
@@ -262,6 +263,7 @@ export function GeneratorForm({
   projectId: string
   removeBgEnabled?: boolean
 }) {
+  const router = useRouter()
   const [mode, setMode] = useState<'simple' | 'advanced'>('simple')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<GenerateResult | null>(null)
@@ -282,8 +284,6 @@ export function GeneratorForm({
   referencesRef.current = references
 
   const fid = useId()
-  const idSimpleDesc = `${fid}-simple-desc`
-  const idImagePrompt = `${fid}-image-prompt`
   const idCharName = `${fid}-char-name`
   const idTraits = `${fid}-traits`
   const idModel = `${fid}-model`
@@ -394,6 +394,7 @@ export function GeneratorForm({
         )
       }
       setResult(res)
+      router.refresh()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Generation failed')
     } finally {
@@ -402,8 +403,25 @@ export function GeneratorForm({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-      <div className="space-y-6">
+    <section
+      id="project-generation-composer"
+      className="sticky bottom-0 z-10 scroll-mt-24 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-backdrop-filter:bg-background/85"
+      aria-label="Generate character"
+    >
+      {result && (
+        <div className="max-h-[min(40vh,420px)] overflow-y-auto border-b border-border px-3 py-3">
+          <CharacterResult
+            result={result}
+            projectId={projectId}
+            removeBgEnabled={removeBgEnabled}
+            onImageUrlUpdated={(url) =>
+              setResult((r) => (r ? { ...r, imageUrl: url } : null))
+            }
+          />
+        </div>
+      )}
+
+      <div className="space-y-3 px-3 py-3">
         {generateTabsTipVisible && (
           <div
             className="rounded-lg border border-border bg-card/90 px-4 py-3 text-sm text-muted-foreground shadow-sm"
@@ -450,202 +468,203 @@ export function GeneratorForm({
           ))}
         </div>
 
-        {mode === 'simple' ? (
-          <div className="space-y-4">
-            <div>
-            <label
-              htmlFor={idSimpleDesc}
-              className="block text-sm text-muted-foreground mb-1"
-            >
-              Describe your character
-            </label>
+        <div>
+          <label
+            htmlFor="project-generation-prompt"
+            className="block text-sm text-muted-foreground mb-1"
+          >
+            {mode === 'simple' ? 'Describe your character' : 'Image prompt'}
+          </label>
+          {mode === 'simple' ? (
             <textarea
-              id={idSimpleDesc}
+              id="project-generation-prompt"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
               className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
               placeholder="A stoic elven archer with a mysterious past..."
             />
-            </div>
-            <GenerationStyleSection
-              idStyle={idStyle}
-              idCustomGenStyle={idCustomGenStyle}
-              styleTab={styleTab}
-              setStyleTab={setStyleTab}
-              presetStyleKey={presetStyleKey}
-              setPresetStyleKey={setPresetStyleKey}
-              customStylePrompt={customStylePrompt}
-              setCustomStylePrompt={setCustomStylePrompt}
-              presetOnly
+          ) : (
+            <textarea
+              id="project-generation-prompt"
+              value={imagePrompt}
+              onChange={(e) => setImagePrompt(e.target.value)}
+              rows={4}
+              className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
+              placeholder="Detailed portrait prompt..."
             />
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div>
-              <label
-                htmlFor={idImagePrompt}
-                className="block text-sm text-muted-foreground mb-1"
-              >
-                Image prompt
-              </label>
-              <textarea
-                id={idImagePrompt}
-                value={imagePrompt}
-                onChange={(e) => setImagePrompt(e.target.value)}
-                rows={4}
-                className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
-                placeholder="Detailed portrait prompt..."
+          )}
+        </div>
+
+        <details className="group rounded-lg border border-border bg-muted/40 px-3 py-2 open:bg-muted/60">
+          <summary className="cursor-pointer select-none text-sm font-medium text-foreground">
+            Style, references, and more options
+          </summary>
+          <div className="mt-3 space-y-4 pb-1">
+            {mode === 'simple' ? (
+              <GenerationStyleSection
+                idStyle={idStyle}
+                idCustomGenStyle={idCustomGenStyle}
+                styleTab={styleTab}
+                setStyleTab={setStyleTab}
+                presetStyleKey={presetStyleKey}
+                setPresetStyleKey={setPresetStyleKey}
+                customStylePrompt={customStylePrompt}
+                setCustomStylePrompt={setCustomStylePrompt}
+                presetOnly
               />
-            </div>
-            <GenerationStyleSection
-              idStyle={idStyle}
-              idCustomGenStyle={idCustomGenStyle}
-              styleTab={styleTab}
-              setStyleTab={setStyleTab}
-              presetStyleKey={presetStyleKey}
-              setPresetStyleKey={setPresetStyleKey}
-              customStylePrompt={customStylePrompt}
-              setCustomStylePrompt={setCustomStylePrompt}
-              advancedContext
-            />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor={idCharName}
-                  className="block text-sm text-muted-foreground mb-1"
-                >
-                  Name
-                </label>
-                <input
-                  id={idCharName}
-                  value={charName}
-                  onChange={(e) => setCharName(e.target.value)}
-                  className="h-[42px] min-h-[42px] w-full bg-input border border-border rounded-lg px-3 py-1.5 text-foreground text-sm placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring/40"
-                  placeholder="Aria Voss"
+            ) : (
+              <div className="space-y-4">
+                <GenerationStyleSection
+                  idStyle={idStyle}
+                  idCustomGenStyle={idCustomGenStyle}
+                  styleTab={styleTab}
+                  setStyleTab={setStyleTab}
+                  presetStyleKey={presetStyleKey}
+                  setPresetStyleKey={setPresetStyleKey}
+                  customStylePrompt={customStylePrompt}
+                  setCustomStylePrompt={setCustomStylePrompt}
+                  advancedContext
                 />
-              </div>
-              <div className="min-w-0">
-                <label
-                  htmlFor={idTraits}
-                  className="block text-sm text-muted-foreground mb-1"
-                >
-                  Traits
-                </label>
-                <div className="flex min-h-[42px] w-full flex-wrap items-center gap-1.5 rounded-lg border border-border bg-input px-2 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring/40">
-                  {traits.map((t, i) => (
-                    <span
-                      key={`${i}-${t}`}
-                      className="inline-flex max-w-full items-center gap-0.5 rounded-full border border-border bg-muted/80 pl-2.5 pr-1 py-0.5 text-foreground"
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor={idCharName}
+                      className="block text-sm text-muted-foreground mb-1"
                     >
-                      <span className="max-w-[200px] truncate" title={t}>
-                        {t}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTraits((prev) => prev.filter((_, j) => j !== i))
-                        }
-                        className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground -m-2 p-2"
-                        aria-label={`Remove trait ${t}`}
-                      >
-                        <span className="flex h-5 w-5 items-center justify-center" aria-hidden>
-                          ×
+                      Name
+                    </label>
+                    <input
+                      id={idCharName}
+                      value={charName}
+                      onChange={(e) => setCharName(e.target.value)}
+                      className="h-[42px] min-h-[42px] w-full bg-input border border-border rounded-lg px-3 py-1.5 text-foreground text-sm placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring/40"
+                      placeholder="Aria Voss"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label
+                      htmlFor={idTraits}
+                      className="block text-sm text-muted-foreground mb-1"
+                    >
+                      Traits
+                    </label>
+                    <div className="flex min-h-[42px] w-full flex-wrap items-center gap-1.5 rounded-lg border border-border bg-input px-2 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring/40">
+                      {traits.map((t, i) => (
+                        <span
+                          key={`${i}-${t}`}
+                          className="inline-flex max-w-full items-center gap-0.5 rounded-full border border-border bg-muted/80 pl-2.5 pr-1 py-0.5 text-foreground"
+                        >
+                          <span className="max-w-[200px] truncate" title={t}>
+                            {t}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTraits((prev) => prev.filter((_, j) => j !== i))
+                            }
+                            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground -m-2 p-2"
+                            aria-label={`Remove trait ${t}`}
+                          >
+                            <span className="flex h-5 w-5 items-center justify-center" aria-hidden>
+                              ×
+                            </span>
+                          </button>
                         </span>
-                      </button>
-                    </span>
-                  ))}
-                  <input
-                    id={idTraits}
-                    value={traitDraft}
-                    onChange={(e) => {
-                      const v = e.target.value
-                      if (!v.includes(',')) {
-                        setTraitDraft(v)
-                        return
-                      }
-                      const parts = v.split(',')
-                      const last = parts.pop() ?? ''
-                      setTraits((prev) => {
-                        const next = [...prev]
-                        for (const p of parts) {
-                          const piece = p.trim()
-                          if (piece) next.push(piece)
+                      ))}
+                      <input
+                        id={idTraits}
+                        value={traitDraft}
+                        onChange={(e) => {
+                          const v = e.target.value
+                          if (!v.includes(',')) {
+                            setTraitDraft(v)
+                            return
+                          }
+                          const parts = v.split(',')
+                          const last = parts.pop() ?? ''
+                          setTraits((prev) => {
+                            const next = [...prev]
+                            for (const p of parts) {
+                              const piece = p.trim()
+                              if (piece) next.push(piece)
+                            }
+                            return next
+                          })
+                          setTraitDraft(last)
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.nativeEvent.isComposing) return
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            const t = traitDraft.trim()
+                            if (!t) return
+                            setTraits((prev) => [...prev, t])
+                            setTraitDraft('')
+                            return
+                          }
+                          if (e.key === 'Backspace' && !traitDraft && traits.length > 0) {
+                            e.preventDefault()
+                            setTraits((prev) => prev.slice(0, -1))
+                          }
+                        }}
+                        className="min-w-[10ch] flex-1 bg-transparent py-1 text-foreground outline-none placeholder:text-foreground/40"
+                        placeholder={
+                          traits.length ? 'Add another…' : 'Type a trait, Enter or comma'
                         }
-                        return next
-                      })
-                      setTraitDraft(last)
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.nativeEvent.isComposing) return
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        const t = traitDraft.trim()
-                        if (!t) return
-                        setTraits((prev) => [...prev, t])
-                        setTraitDraft('')
-                        return
-                      }
-                      if (e.key === 'Backspace' && !traitDraft && traits.length > 0) {
-                        e.preventDefault()
-                        setTraits((prev) => prev.slice(0, -1))
-                      }
-                    }}
-                    className="min-w-[10ch] flex-1 bg-transparent py-1 text-foreground outline-none placeholder:text-foreground/40"
-                    placeholder={
-                      traits.length ? 'Add another…' : 'Type a trait, Enter or comma'
-                    }
-                  />
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div role="group" aria-labelledby={idModel}>
+                  <p id={idModel} className="block text-sm text-muted-foreground mb-1">
+                    Model
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {MODEL_OPTIONS.map((m) => (
+                      <button
+                        key={m.key}
+                        type="button"
+                        disabled={
+                          references.length > 0 &&
+                          !modelSupportsReferenceImages(m.key)
+                        }
+                        title={
+                          references.length > 0 &&
+                          !modelSupportsReferenceImages(m.key)
+                            ? 'Reference images work with Flash or Pro only'
+                            : undefined
+                        }
+                        onClick={() => setModelKey(m.key)}
+                        className={`p-2 rounded-lg border text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                          modelKey === m.key
+                            ? 'border-primary bg-primary/10'
+                            : 'border-border hover:border-muted-foreground/40'
+                        }`}
+                      >
+                        <div className="text-sm font-medium text-foreground">
+                          {m.label}
+                        </div>
+                        <div className="text-xs text-muted-foreground">{m.description}</div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-            <div role="group" aria-labelledby={idModel}>
-              <p id={idModel} className="block text-sm text-muted-foreground mb-1">
-                Model
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {MODEL_OPTIONS.map((m) => (
-                  <button
-                    key={m.key}
-                    type="button"
-                    disabled={
-                      references.length > 0 &&
-                      !modelSupportsReferenceImages(m.key)
-                    }
-                    title={
-                      references.length > 0 &&
-                      !modelSupportsReferenceImages(m.key)
-                        ? 'Reference images work with Flash or Pro only'
-                        : undefined
-                    }
-                    onClick={() => setModelKey(m.key)}
-                    className={`p-2 rounded-lg border text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                      modelKey === m.key
-                        ? 'border-primary bg-primary/10'
-                        : 'border-border hover:border-muted-foreground/40'
-                    }`}
-                  >
-                    <div className="text-sm font-medium text-foreground">
-                      {m.label}
-                    </div>
-                    <div className="text-xs text-muted-foreground">{m.description}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+            )}
 
-        <ReferenceImagesBlock
-          references={references}
-          fileInputRef={fileInputRef}
-          onPickFiles={() => fileInputRef.current?.click()}
-          onFilesChange={(e) => {
-            addReferenceFiles(e.target.files)
-            e.target.value = ''
-          }}
-          onRemove={removeReference}
-        />
+            <ReferenceImagesBlock
+              references={references}
+              fileInputRef={fileInputRef}
+              onPickFiles={() => fileInputRef.current?.click()}
+              onFilesChange={(e) => {
+                addReferenceFiles(e.target.files)
+                e.target.value = ''
+              }}
+              onRemove={removeReference}
+            />
+          </div>
+        </details>
 
         <button
           type="button"
@@ -683,23 +702,6 @@ export function GeneratorForm({
           )}
         </button>
       </div>
-
-      <div>
-        {result ? (
-          <CharacterResult
-            result={result}
-            projectId={projectId}
-            removeBgEnabled={removeBgEnabled}
-            onImageUrlUpdated={(url) =>
-              setResult((r) => (r ? { ...r, imageUrl: url } : null))
-            }
-          />
-        ) : (
-          <div className="aspect-square rounded-xl bg-card/50 border border-border border-dashed flex items-center justify-center text-muted-foreground text-sm">
-            Your character will appear here
-          </div>
-        )}
-      </div>
-    </div>
+    </section>
   )
 }
