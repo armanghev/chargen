@@ -23,15 +23,7 @@ export default async function ProjectPage({
 
   return (
     <div>
-      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-        <Link href="/projects" className="hover:text-foreground transition-colors">
-          Projects
-        </Link>
-        <span>/</span>
-        <span className="text-foreground/90">{project.name}</span>
-      </div>
-
-      <div className="flex items-start justify-between mb-8">
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">{project.name}</h1>
           {project.description && (
