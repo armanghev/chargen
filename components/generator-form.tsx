@@ -17,6 +17,7 @@ import {
   type ReferenceImagePayload,
 } from '@/app/(app)/projects/[id]/generate/actions'
 import { modelSupportsReferenceImages } from '@/lib/gemini'
+import { dismiss, isDismissed } from '@/lib/onboarding-storage'
 import { CharacterResult } from './character-result'
 
 const MAX_REFERENCE_IMAGES = 3
@@ -139,6 +140,7 @@ export function GeneratorForm({
   const [mode, setMode] = useState<'simple' | 'advanced'>('simple')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<GenerateResult | null>(null)
+  const [generateTabsTipVisible, setGenerateTabsTipVisible] = useState(false)
 
   const [description, setDescription] = useState('')
   const [imagePrompt, setImagePrompt] = useState('')
@@ -164,6 +166,10 @@ export function GeneratorForm({
         URL.revokeObjectURL(r.previewUrl)
       }
     }
+  }, [])
+
+  useEffect(() => {
+    setGenerateTabsTipVisible(!isDismissed('generateTabsTip'))
   }, [])
 
   function addReferenceFiles(fileList: FileList | null) {
@@ -258,6 +264,35 @@ export function GeneratorForm({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
       <div className="space-y-6">
+        {generateTabsTipVisible && (
+          <div
+            className="rounded-lg border border-border bg-card/90 px-4 py-3 text-sm text-muted-foreground shadow-sm"
+            role="region"
+            aria-live="polite"
+            aria-label="About Simple and Advanced modes"
+          >
+            <p className="text-foreground/95">
+              <span className="font-medium text-foreground">Simple</span> uses one
+              short description—we fill in the rest.{' '}
+              <span className="font-medium text-foreground">Advanced</span> gives
+              you the full image prompt, model choice, name, traits, and optional
+              reference images.
+            </p>
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  dismiss('generateTabsTip')
+                  setGenerateTabsTipVisible(false)
+                }}
+                className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="flex bg-muted rounded-lg p-1 gap-1 border border-border">
           {(['simple', 'advanced'] as const).map((m) => (
             <button
