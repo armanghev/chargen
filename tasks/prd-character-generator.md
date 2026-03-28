@@ -44,7 +44,9 @@ CharGen is a Next.js web app for generating AI character "sheets" — a portrait
 - [ ] Drizzle ORM configured with the following schema:
   - `users`: `id` (clerk user id), `email`, `created_at`
   - `projects`: `id`, `user_id` (FK → users), `name`, `description`, `created_at`
-  - `characters`: `id`, `project_id` (FK → projects), `user_id` (FK → users), `name`, `traits` (jsonb array of strings), `prompt_used`, `model_used`, `image_url`, `r2_key`, `created_at`
+  - `characters`: `id`, `project_id` (FK → projects), `user_id` (FK → users), `name`, `traits` (jsonb array of strings), `prompt_used`, `model_used`, `image_url`, `r2_key`, `created_at`, plus optional relations (e.g. variants) as implemented
+  - `user_api_keys`: per-user API secrets — `token_hash` (unique), `prefix` for display, optional `name`, `scope_all_projects` or scoped via join table
+  - `user_api_key_projects` (or equivalent): maps an API key to allowed `project_id`s when not scoped to all projects
 - [ ] Drizzle migration runs successfully against Neon
 - [ ] Cloudflare R2 client configured (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`)
 - [ ] Gemini SDK installed (`GEMINI_API_KEY`)
@@ -147,16 +149,24 @@ CharGen is a Next.js web app for generating AI character "sheets" — a portrait
 - [ ] Typecheck passes
 - [ ] Verify in browser using dev-browser skill
 
-### US-009: Character REST API
-**Description:** As a developer integrating CharGen into another project, I want a simple API to fetch character data programmatically.
+### US-009: Character REST API and user API keys
+**Description:** As a developer integrating CharGen into another project, I want to create API keys in the app and call HTTP endpoints with `Authorization: Bearer <token>` to fetch my characters programmatically.
 
-**Acceptance Criteria:**
-- [ ] `GET /api/characters` returns JSON array of all characters across all projects (requires `Authorization: Bearer <key>` header matching the `CHARGEN_API_KEY` env var — single global key, never exposed in UI)
-- [ ] `GET /api/characters/[id]` returns single character JSON or 404
-- [ ] Response shape: `{ id, name, traits, image_url, model_used, project_id, created_at }`
-- [ ] `image_url` is the public Cloudflare R2 URL
+**API key lifecycle (Settings):**
+- [ ] Authenticated users can open **Settings → API keys** (`/settings/api-keys`) to create and revoke keys
+- [ ] On create, the user chooses **all projects** or **selected projects**; only characters in scope are visible via the API for that key
+- [ ] The raw secret is **shown once** at creation; the server stores only a **hash** (e.g. SHA-256), plus a short **prefix** for identification in the list
+- [ ] Revoking a key removes access immediately
+
+**REST behavior:**
+- [ ] `GET /api/characters` returns a JSON **array** of characters belonging to the **API key’s user**, filtered to the key’s **project scope** (all projects or intersection with selected projects). Requires `Authorization: Bearer <raw_token>` matching a stored hash; **no** global env-based master key for production use
+- [ ] `GET /api/characters/[id]` returns a single character JSON or **404** if the id is missing or **outside the key’s project scope** (treat as not found)
+- [ ] Response fields align with the app’s JSON convention (e.g. camelCase: `imageUrl`, `modelUsed`, `projectId`, `createdAt`; plus any extra fields the product exposes such as `parentCharacterId` when applicable)
+- [ ] `imageUrl` is the public Cloudflare R2 URL
 - [ ] Proper HTTP status codes (200, 404, 401, 500)
 - [ ] Typecheck passes
+
+**Integration testing (optional):** automated tests may use a raw token supplied via env (e.g. `CHARGEN_TEST_API_KEY`) that matches a row in `user_api_keys`, not a separate `CHARGEN_API_KEY` server secret.
 
 ### US-010: Export character as zip pack
 **Description:** As a user, I want to download a character as a zip with image and metadata to drop into another project.
@@ -179,10 +189,10 @@ CharGen is a Next.js web app for generating AI character "sheets" — a portrait
 - FR-6: Generated images uploaded to Cloudflare R2 on save; served via public R2 URL
 - FR-7: Character metadata stored in Neon PostgreSQL via Drizzle ORM
 - FR-8: Gallery scoped to a project, sorted newest-first, filterable by traits (AND logic)
-- FR-9: REST API returns character JSON; authenticated via single global `CHARGEN_API_KEY` (Bearer token), never exposed in UI
+- FR-9: REST API returns character JSON; authenticated via **per-user Bearer tokens** issued in Settings, **hashed at rest**, scoped to all or selected projects; requests resolve the caller’s user and enforce scope server-side
 - FR-10: Zip export packages `portrait.png` + `character.json`
 - FR-11: Deleting a project cascades to delete all characters and their R2 objects
-- FR-12: All API keys and secrets server-side only — never exposed to the client
+- FR-12: **Secrets:** raw API tokens are never stored in plaintext in the database; only hashes are persisted. The full token may be shown **once** in the UI when a key is created; env files and server logs must not embed user API secrets
 
 ---
 
@@ -218,6 +228,7 @@ CharGen is a Next.js web app for generating AI character "sheets" — a portrait
 - **Zip generation:** `jszip` for in-memory zip streaming
 - **Deployment:** Vercel — set all env vars in Vercel project settings
 - **Image flow:** Gemini returns base64 or binary → decode → upload buffer to R2 → store public URL in DB
+- **REST API auth:** Bearer token → hash lookup in `user_api_keys` → resolved `user_id` and allowed `project_id` set; deny if character is outside scope
 - **Cascade delete:** Implement at application layer (delete R2 objects before DB rows) since R2 has no DB-level cascade
 
 ---
@@ -227,7 +238,7 @@ CharGen is a Next.js web app for generating AI character "sheets" — a portrait
 - Generate a character in under 10 seconds (Flash model)
 - Project gallery loads under 1 second for up to 100 characters
 - Zip export downloads within 3 seconds
-- Zero client-side exposure of API keys (verified via browser network tab)
+- No accidental embedding of user API secrets in client bundles; raw tokens only appear transiently when the user copies a newly created key (hashed at rest on the server)
 - Auth redirect works correctly for unauthenticated users
 
 ---
@@ -236,5 +247,5 @@ CharGen is a Next.js web app for generating AI character "sheets" — a portrait
 
 - Gallery trait filtering: **included in v1** (AND logic, multi-select trait pills)
 - Project name uniqueness: **duplicates allowed** per user
-- API key model: **single global `CHARGEN_API_KEY`**, server-side only, never shown in UI
+- API key model: **per-user keys** created in-app (Settings), **hashed** in Postgres, optional **per-project scope**; Bearer auth on `GET /api/characters` and `GET /api/characters/[id]`
 - Project delete confirmation: simple dialog (no name-typing required)
