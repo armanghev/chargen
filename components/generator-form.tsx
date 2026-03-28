@@ -5,11 +5,11 @@ import {
   useId,
   useRef,
   useState,
-  type ChangeEvent,
   type RefObject,
 } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { ChevronDown, Plus } from 'lucide-react'
 import {
   generateSimpleAction,
   generateAdvancedAction,
@@ -24,7 +24,6 @@ import {
   type CharacterStylePreset,
 } from '@/lib/character-styles'
 import { modelSupportsReferenceImages } from '@/lib/gemini'
-import { dismiss, isDismissed } from '@/lib/onboarding-storage'
 import { CharacterResult } from './character-result'
 
 const MAX_REFERENCE_IMAGES = 3
@@ -62,197 +61,53 @@ const MODEL_OPTIONS: { key: ModelKey; label: string; description: string }[] = [
   { key: 'pro', label: 'Pro', description: 'Highest quality' },
 ]
 
-function GenerationStyleSection({
-  idStyle,
-  idCustomGenStyle,
-  styleTab,
-  setStyleTab,
-  presetStyleKey,
-  setPresetStyleKey,
-  customStylePrompt,
-  setCustomStylePrompt,
-  advancedContext,
-  /** Simple tab: only preset tiles, no custom style. */
-  presetOnly = false,
-}: {
-  idStyle: string
-  idCustomGenStyle: string
-  styleTab: 'preset' | 'custom'
-  setStyleTab: (v: 'preset' | 'custom') => void
-  presetStyleKey: StyleKey
-  setPresetStyleKey: (v: StyleKey) => void
-  customStylePrompt: string
-  setCustomStylePrompt: (v: string) => void
-  /** Copy tailored for advanced (image prompt + style merge). */
-  advancedContext?: boolean
-  presetOnly?: boolean
-}) {
-  return (
-    <div role="group" aria-labelledby={idStyle}>
-      <p id={idStyle} className="block text-sm text-muted-foreground">
-        Style
-      </p>
-      <p className="text-xs text-muted-foreground mb-1">
-        {presetOnly
-          ? 'Choose a preset look for the portrait.'
-          : advancedContext
-            ? 'Preset adds fixed rendering hints; Custom appends your style line to the image prompt above.'
-            : 'Choose a preset look or describe a custom style for the portrait.'}
-      </p>
-      {!presetOnly && (
-        <div className="flex rounded-lg border border-border bg-muted p-1 gap-0.5 sm:gap-1 mb-3">
-          {(
-            [
-              { id: 'preset' as const, label: 'Preset' },
-              { id: 'custom' as const, label: 'Custom' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setStyleTab(opt.id)}
-              className={`flex-1 min-h-10 rounded-md text-xs sm:text-sm font-medium transition-colors touch-manipulation ${
-                styleTab === opt.id
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      )}
+type PopoverId = 'model' | 'style' | 'refs' | 'character'
 
-      {(presetOnly || styleTab === 'preset') ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {STYLE_PRESETS.map((s: CharacterStylePreset) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setPresetStyleKey(s.id)}
-              className={`flex flex-col overflow-hidden rounded-lg border text-left transition-colors ${
-                presetStyleKey === s.id
-                  ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
-                  : 'border-border hover:border-muted-foreground/40'
-              }`}
-            >
-              <span className="relative aspect-4/3 w-full bg-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element -- static previews from public/ */}
-                <img
-                  src={s.previewSrc}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              </span>
-              <span className="px-2 py-1.5">
-                <span className="block text-sm font-medium text-foreground">{s.label}</span>
-                <span className="line-clamp-2 text-xs text-muted-foreground">{s.description}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div>
-          <label
-            htmlFor={idCustomGenStyle}
-            className="block text-xs text-muted-foreground mb-1"
-          >
-            Style prompt{' '}
-            <span className="normal-case font-normal text-muted-foreground/90">(required)</span>
-          </label>
-          <p className="text-xs text-muted-foreground mb-1">
-            {advancedContext
-              ? 'Appended to your image prompt. Describe the look (medium, lighting, era, brushwork).'
-              : 'Describe the look (medium, lighting, era, brushwork). Appended to the generated image prompt.'}
-          </p>
-          <textarea
-            id={idCustomGenStyle}
-            value={customStylePrompt}
-            onChange={(e) => setCustomStylePrompt(e.target.value)}
-            rows={3}
-            required
-            aria-required
-            className="w-full resize-none bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
-            placeholder="e.g. Soft gouache, muted palette, overcast daylight…"
-          />
-        </div>
-      )}
-    </div>
-  )
+function useClickOutside(
+  ref: RefObject<HTMLElement | null>,
+  onOutside: () => void,
+  enabled: boolean
+) {
+  useEffect(() => {
+    if (!enabled) return
+    const fn = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onOutside()
+    }
+    document.addEventListener('mousedown', fn)
+    return () => document.removeEventListener('mousedown', fn)
+  }, [ref, onOutside, enabled])
 }
 
-function ReferenceImagesBlock({
-  references,
-  fileInputRef,
-  onPickFiles,
-  onFilesChange,
-  onRemove,
+function PillButton({
+  children,
+  onClick,
+  active,
+  'aria-expanded': ariaExpanded,
+  'aria-haspopup': ariaHaspopup,
+  id,
 }: {
-  references: ReferenceItem[]
-  fileInputRef: RefObject<HTMLInputElement | null>
-  onPickFiles: () => void
-  onFilesChange: (e: ChangeEvent<HTMLInputElement>) => void
-  onRemove: (id: string) => void
+  children: React.ReactNode
+  onClick: () => void
+  active?: boolean
+  'aria-expanded'?: boolean
+  'aria-haspopup'?: boolean
+  id?: string
 }) {
   return (
-    <div className="space-y-2 pt-1">
-      <div className="flex flex-wrap items-baseline justify-between">
-        <span className="text-sm text-muted-foreground">
-          Reference images{' '}
-          <span className="text-muted-foreground/80 font-normal">(optional)</span>
-        </span>
-        <p className="text-xs text-muted-foreground">
-          Up to 3 · max 2 MB each · References need Flash or Pro (not Standard)
-        </p>
-      </div>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/png,image/jpeg,image/jpg,image/webp,image/heic,image/heif"
-        multiple
-        className="hidden"
-        onChange={onFilesChange}
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        {references.map((r, i) => (
-          <div
-            key={r.id}
-            className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-card"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
-            <img
-              src={r.previewUrl}
-              alt={
-                r.file.name?.trim()
-                  ? `Reference preview: ${r.file.name}`
-                  : `Reference image ${i + 1}`
-              }
-              className="h-full w-full object-cover"
-            />
-            <button
-              type="button"
-              onClick={() => onRemove(r.id)}
-              className="absolute right-0 top-0 flex min-h-[44px] min-w-[44px] items-start justify-end p-1.5 text-xs text-white touch-manipulation hover:opacity-90"
-              aria-label={`Remove reference ${r.file.name?.trim() || String(i + 1)}`}
-            >
-              <span className="flex h-5 w-5 items-center justify-center rounded bg-black/70 hover:bg-black/85">
-                ×
-              </span>
-            </button>
-          </div>
-        ))}
-        {references.length < MAX_REFERENCE_IMAGES && (
-          <button
-            type="button"
-            onClick={onPickFiles}
-            className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-border text-[10px] text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground"
-          >
-            <span className="text-lg leading-none">+</span>
-            Add
-          </button>
-        )}
-      </div>
-    </div>
+    <button
+      type="button"
+      id={id}
+      onClick={onClick}
+      aria-expanded={ariaExpanded}
+      aria-haspopup={ariaHaspopup}
+      className={`inline-flex max-w-[11rem] shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors touch-manipulation ${
+        active
+          ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/25'
+          : 'border-border bg-muted/80 text-foreground hover:border-muted-foreground/40 hover:bg-muted'
+      }`}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -264,13 +119,10 @@ export function GeneratorForm({
   removeBgEnabled?: boolean
 }) {
   const router = useRouter()
-  const [mode, setMode] = useState<'simple' | 'advanced'>('simple')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<GenerateResult | null>(null)
-  const [generateTabsTipVisible, setGenerateTabsTipVisible] = useState(false)
 
-  const [description, setDescription] = useState('')
-  const [imagePrompt, setImagePrompt] = useState('')
+  const [prompt, setPrompt] = useState('')
   const [charName, setCharName] = useState('')
   const [traits, setTraits] = useState<string[]>([])
   const [traitDraft, setTraitDraft] = useState('')
@@ -283,12 +135,20 @@ export function GeneratorForm({
   const referencesRef = useRef(references)
   referencesRef.current = references
 
+  const [openPopover, setOpenPopover] = useState<PopoverId | null>(null)
+  const popoverRootRef = useRef<HTMLDivElement>(null)
+
   const fid = useId()
   const idCharName = `${fid}-char-name`
   const idTraits = `${fid}-traits`
-  const idModel = `${fid}-model`
-  const idStyle = `${fid}-style`
   const idCustomGenStyle = `${fid}-custom-gen-style`
+  const idStyleGroup = `${fid}-style`
+
+  useClickOutside(
+    popoverRootRef,
+    () => setOpenPopover(null),
+    openPopover !== null
+  )
 
   useEffect(() => {
     return () => {
@@ -299,8 +159,17 @@ export function GeneratorForm({
   }, [])
 
   useEffect(() => {
-    setGenerateTabsTipVisible(!isDismissed('generateTabsTip'))
-  }, [])
+    if (!openPopover) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenPopover(null)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [openPopover])
+
+  function togglePopover(id: PopoverId) {
+    setOpenPopover((p) => (p === id ? null : id))
+  }
 
   function addReferenceFiles(fileList: FileList | null) {
     if (!fileList?.length) return
@@ -325,7 +194,7 @@ export function GeneratorForm({
       })
     }
     if (!toAdd.length) return
-    if (mode === 'advanced' && modelKey === 'standard') {
+    if (modelKey === 'standard') {
       setModelKey('flash')
       toast.message('Switched to Flash — reference images need Flash or Pro')
     }
@@ -340,6 +209,23 @@ export function GeneratorForm({
     })
   }
 
+  /** Flash + preset style + no explicit character fields → simple generation (name from model). */
+  function shouldUseSimplePath(): boolean {
+    return (
+      modelKey === 'flash' &&
+      styleTab === 'preset' &&
+      !charName.trim() &&
+      traits.length === 0 &&
+      !traitDraft.trim()
+    )
+  }
+
+  const modelLabel = MODEL_OPTIONS.find((m) => m.key === modelKey)?.label ?? modelKey
+  const styleLabel =
+    styleTab === 'custom'
+      ? 'Custom style'
+      : STYLE_PRESETS.find((s) => s.id === presetStyleKey)?.label ?? 'Style'
+
   async function handleGenerate() {
     setLoading(true)
     setResult(null)
@@ -349,41 +235,43 @@ export function GeneratorForm({
         references.length > 0
           ? await referenceItemsToPayloads(references)
           : undefined
-      if (mode === 'simple') {
-        if (!description.trim()) {
-          toast.error('Enter a description')
+
+      if (shouldUseSimplePath()) {
+        if (!prompt.trim()) {
+          toast.error('Describe your character')
           return
         }
         res = await generateSimpleAction(
           projectId,
-          description.trim(),
+          prompt.trim(),
           refPayloads,
           'preset',
           presetStyleKey,
           undefined
         )
       } else {
-        if (!imagePrompt.trim() || !charName.trim()) {
-          toast.error('Prompt and name are required')
+        if (!prompt.trim()) {
+          toast.error('Enter an image prompt')
+          return
+        }
+        if (!charName.trim()) {
+          toast.error(
+            'Add a name in Character, or use Flash with a preset for quick generation'
+          )
           return
         }
         if (styleTab === 'custom' && !customStylePrompt.trim()) {
           toast.error('Enter a custom style prompt')
           return
         }
-        if (
-          refPayloads?.length &&
-          !modelSupportsReferenceImages(modelKey)
-        ) {
+        if (refPayloads?.length && !modelSupportsReferenceImages(modelKey)) {
           toast.error('Reference images require Flash or Pro')
           return
         }
-        const traitsRaw = [...traits, traitDraft.trim()]
-          .filter(Boolean)
-          .join(',')
+        const traitsRaw = [...traits, traitDraft.trim()].filter(Boolean).join(',')
         res = await generateAdvancedAction(
           projectId,
-          imagePrompt.trim(),
+          prompt.trim(),
           charName.trim(),
           traitsRaw,
           modelKey,
@@ -395,6 +283,7 @@ export function GeneratorForm({
       }
       setResult(res)
       router.refresh()
+      setOpenPopover(null)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Generation failed')
     } finally {
@@ -405,302 +294,413 @@ export function GeneratorForm({
   return (
     <section
       id="project-generation-composer"
-      className="sticky bottom-0 z-10 scroll-mt-24 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-backdrop-filter:bg-background/85"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 scroll-mt-24"
       aria-label="Generate character"
     >
-      {result && (
-        <div className="max-h-[min(40vh,420px)] overflow-y-auto border-b border-border px-3 py-3">
-          <CharacterResult
-            result={result}
-            projectId={projectId}
-            removeBgEnabled={removeBgEnabled}
-            onImageUrlUpdated={(url) =>
-              setResult((r) => (r ? { ...r, imageUrl: url } : null))
-            }
+      <div className="mx-auto flex w-full max-w-[1600px] gap-6 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-0 sm:px-6">
+        {/* Spacer aligns the bar with the main column (sidebar is w-60 + gap-6 in projects layout). */}
+        <div className="hidden w-60 shrink-0 lg:block" aria-hidden />
+        <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-3">
+          {result && (
+            <div className="max-h-[min(40vh,420px)] overflow-y-auto rounded-xl border border-border bg-card/90 px-3 py-3 shadow-sm">
+              <CharacterResult
+                result={result}
+                projectId={projectId}
+                removeBgEnabled={removeBgEnabled}
+                onImageUrlUpdated={(url) =>
+                  setResult((r) => (r ? { ...r, imageUrl: url } : null))
+                }
+              />
+            </div>
+          )}
+
+          <div
+            ref={popoverRootRef}
+            className="rounded-2xl border border-border bg-card/95 p-2 shadow-[0_-4px_24px_rgba(42,33,24,0.08)] backdrop-blur-sm"
+          >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/jpg,image/webp,image/heic,image/heif"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            addReferenceFiles(e.target.files)
+            e.target.value = ''
+          }}
+        />
+
+        <div className="flex items-start gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-1">
+            {references.map((r, i) => (
+              <div
+                key={r.id}
+                className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-border bg-muted"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
+                <img
+                  src={r.previewUrl}
+                  alt={r.file.name?.trim() ? `Ref ${r.file.name}` : `Reference ${i + 1}`}
+                  className="h-full w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeReference(r.id)}
+                  className="absolute inset-0 flex items-start justify-end bg-foreground/35 p-0.5 text-[10px] leading-none text-primary-foreground opacity-0 hover:opacity-100"
+                  aria-label="Remove reference"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/90 text-foreground hover:bg-muted"
+              aria-label="Add reference images"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.5} />
+            </button>
+          </div>
+          <textarea
+            id="project-generation-prompt"
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            rows={1}
+            placeholder="Describe the character you imagine…"
+            className="min-h-[2.5rem] w-full min-w-0 flex-1 resize-none rounded-xl border border-border bg-input px-3 py-2 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
           />
         </div>
-      )}
 
-      <div className="space-y-3 px-3 py-3">
-        {generateTabsTipVisible && (
-          <div
-            className="rounded-lg border border-border bg-card/90 px-4 py-3 text-sm text-muted-foreground shadow-sm"
-            role="region"
-            aria-live="polite"
-            aria-label="About Simple and Advanced modes"
-          >
-            <p className="text-foreground/95">
-              <span className="font-medium text-foreground">Simple</span> uses one
-              short description and a preset style—we fill in the rest.{' '}
-              <span className="font-medium text-foreground">Advanced</span> gives
-              you the full image prompt, preset or custom style, model choice, name,
-              traits, and optional reference images.
-            </p>
-            <div className="mt-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  dismiss('generateTabsTip')
-                  setGenerateTabsTipVisible(false)
-                }}
-                className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Got it
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="flex bg-muted rounded-lg p-1 gap-1 border border-border">
-          {(['simple', 'advanced'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              className={`flex-1 min-h-11 py-2 rounded-md text-sm font-medium transition-colors capitalize touch-manipulation ${
-                mode === m
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <div className="relative">
+            <PillButton
+              active={openPopover === 'model'}
+              aria-expanded={openPopover === 'model'}
+              aria-haspopup={true}
+              onClick={() => togglePopover('model')}
             >
-              {m}
-            </button>
-          ))}
-        </div>
-
-        <div>
-          <label
-            htmlFor="project-generation-prompt"
-            className="block text-sm text-muted-foreground mb-1"
-          >
-            {mode === 'simple' ? 'Describe your character' : 'Image prompt'}
-          </label>
-          {mode === 'simple' ? (
-            <textarea
-              id="project-generation-prompt"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={4}
-              className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
-              placeholder="A stoic elven archer with a mysterious past..."
-            />
-          ) : (
-            <textarea
-              id="project-generation-prompt"
-              value={imagePrompt}
-              onChange={(e) => setImagePrompt(e.target.value)}
-              rows={4}
-              className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
-              placeholder="Detailed portrait prompt..."
-            />
-          )}
-        </div>
-
-        <details className="group rounded-lg border border-border bg-muted/40 px-3 py-2 open:bg-muted/60">
-          <summary className="cursor-pointer select-none text-sm font-medium text-foreground">
-            Style, references, and more options
-          </summary>
-          <div className="mt-3 space-y-4 pb-1">
-            {mode === 'simple' ? (
-              <GenerationStyleSection
-                idStyle={idStyle}
-                idCustomGenStyle={idCustomGenStyle}
-                styleTab={styleTab}
-                setStyleTab={setStyleTab}
-                presetStyleKey={presetStyleKey}
-                setPresetStyleKey={setPresetStyleKey}
-                customStylePrompt={customStylePrompt}
-                setCustomStylePrompt={setCustomStylePrompt}
-                presetOnly
-              />
-            ) : (
-              <div className="space-y-4">
-                <GenerationStyleSection
-                  idStyle={idStyle}
-                  idCustomGenStyle={idCustomGenStyle}
-                  styleTab={styleTab}
-                  setStyleTab={setStyleTab}
-                  presetStyleKey={presetStyleKey}
-                  setPresetStyleKey={setPresetStyleKey}
-                  customStylePrompt={customStylePrompt}
-                  setCustomStylePrompt={setCustomStylePrompt}
-                  advancedContext
-                />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor={idCharName}
-                      className="block text-sm text-muted-foreground mb-1"
+              <span className="truncate">{modelLabel}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
+            </PillButton>
+            {openPopover === 'model' && (
+              <div
+                role="dialog"
+                aria-label="Model"
+                className="absolute bottom-full left-0 z-[60] mb-2 w-[min(calc(100vw-2rem),17rem)] rounded-xl border border-border bg-card p-2 shadow-lg"
+              >
+                <div className="space-y-1">
+                  {MODEL_OPTIONS.map((m) => (
+                    <button
+                      key={m.key}
+                      type="button"
+                      disabled={
+                        references.length > 0 && !modelSupportsReferenceImages(m.key)
+                      }
+                      onClick={() => {
+                        setModelKey(m.key)
+                        setOpenPopover(null)
+                      }}
+                      className={`flex w-full flex-col rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                        modelKey === m.key
+                          ? 'border-primary bg-primary/10 text-foreground'
+                          : 'border-transparent text-foreground hover:bg-muted'
+                      }`}
                     >
-                      Name
-                    </label>
-                    <input
-                      id={idCharName}
-                      value={charName}
-                      onChange={(e) => setCharName(e.target.value)}
-                      className="h-[42px] min-h-[42px] w-full bg-input border border-border rounded-lg px-3 py-1.5 text-foreground text-sm placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring/40"
-                      placeholder="Aria Voss"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <label
-                      htmlFor={idTraits}
-                      className="block text-sm text-muted-foreground mb-1"
-                    >
-                      Traits
-                    </label>
-                    <div className="flex min-h-[42px] w-full flex-wrap items-center gap-1.5 rounded-lg border border-border bg-input px-2 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring/40">
-                      {traits.map((t, i) => (
-                        <span
-                          key={`${i}-${t}`}
-                          className="inline-flex max-w-full items-center gap-0.5 rounded-full border border-border bg-muted/80 pl-2.5 pr-1 py-0.5 text-foreground"
-                        >
-                          <span className="max-w-[200px] truncate" title={t}>
-                            {t}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setTraits((prev) => prev.filter((_, j) => j !== i))
-                            }
-                            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground -m-2 p-2"
-                            aria-label={`Remove trait ${t}`}
-                          >
-                            <span className="flex h-5 w-5 items-center justify-center" aria-hidden>
-                              ×
-                            </span>
-                          </button>
-                        </span>
-                      ))}
-                      <input
-                        id={idTraits}
-                        value={traitDraft}
-                        onChange={(e) => {
-                          const v = e.target.value
-                          if (!v.includes(',')) {
-                            setTraitDraft(v)
-                            return
-                          }
-                          const parts = v.split(',')
-                          const last = parts.pop() ?? ''
-                          setTraits((prev) => {
-                            const next = [...prev]
-                            for (const p of parts) {
-                              const piece = p.trim()
-                              if (piece) next.push(piece)
-                            }
-                            return next
-                          })
-                          setTraitDraft(last)
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.nativeEvent.isComposing) return
-                          if (e.key === 'Enter') {
-                            e.preventDefault()
-                            const t = traitDraft.trim()
-                            if (!t) return
-                            setTraits((prev) => [...prev, t])
-                            setTraitDraft('')
-                            return
-                          }
-                          if (e.key === 'Backspace' && !traitDraft && traits.length > 0) {
-                            e.preventDefault()
-                            setTraits((prev) => prev.slice(0, -1))
-                          }
-                        }}
-                        className="min-w-[10ch] flex-1 bg-transparent py-1 text-foreground outline-none placeholder:text-foreground/40"
-                        placeholder={
-                          traits.length ? 'Add another…' : 'Type a trait, Enter or comma'
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div role="group" aria-labelledby={idModel}>
-                  <p id={idModel} className="block text-sm text-muted-foreground mb-1">
-                    Model
-                  </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {MODEL_OPTIONS.map((m) => (
-                      <button
-                        key={m.key}
-                        type="button"
-                        disabled={
-                          references.length > 0 &&
-                          !modelSupportsReferenceImages(m.key)
-                        }
-                        title={
-                          references.length > 0 &&
-                          !modelSupportsReferenceImages(m.key)
-                            ? 'Reference images work with Flash or Pro only'
-                            : undefined
-                        }
-                        onClick={() => setModelKey(m.key)}
-                        className={`p-2 rounded-lg border text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                          modelKey === m.key
-                            ? 'border-primary bg-primary/10'
-                            : 'border-border hover:border-muted-foreground/40'
-                        }`}
-                      >
-                        <div className="text-sm font-medium text-foreground">
-                          {m.label}
-                        </div>
-                        <div className="text-xs text-muted-foreground">{m.description}</div>
-                      </button>
-                    ))}
-                  </div>
+                      <span className="font-medium">{m.label}</span>
+                      <span className="text-xs text-muted-foreground">{m.description}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
-
-            <ReferenceImagesBlock
-              references={references}
-              fileInputRef={fileInputRef}
-              onPickFiles={() => fileInputRef.current?.click()}
-              onFilesChange={(e) => {
-                addReferenceFiles(e.target.files)
-                e.target.value = ''
-              }}
-              onRemove={removeReference}
-            />
           </div>
-        </details>
 
-        <button
-          type="button"
-          onClick={handleGenerate}
-          disabled={loading}
-          aria-busy={loading}
-          className="w-full py-3 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
-        >
-          {loading ? (
-            <>
-              <svg
-                className="animate-spin w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                aria-hidden
+          <div className="relative">
+            <PillButton
+              active={openPopover === 'style'}
+              aria-expanded={openPopover === 'style'}
+              aria-haspopup={true}
+              onClick={() => togglePopover('style')}
+            >
+              <span className="truncate">{styleLabel}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
+            </PillButton>
+            {openPopover === 'style' && (
+              <div
+                role="dialog"
+                aria-labelledby={idStyleGroup}
+                className="absolute bottom-full left-0 z-[60] mb-2 max-h-[min(70vh,24rem)] w-[min(calc(100vw-2rem),20rem)] overflow-y-auto rounded-xl border border-border bg-card p-3 shadow-lg"
               >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
+                <p id={idStyleGroup} className="mb-2 text-xs font-medium text-muted-foreground">
+                  Style
+                </p>
+                <div className="mb-3 flex rounded-lg border border-border bg-muted/80 p-0.5">
+                  {(['preset', 'custom'] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setStyleTab(tab)}
+                      className={`flex-1 rounded-md py-1.5 text-xs font-medium capitalize ${
+                        styleTab === tab
+                          ? 'bg-card text-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {tab}
+                    </button>
+                  ))}
+                </div>
+                {styleTab === 'preset' ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {STYLE_PRESETS.map((s: CharacterStylePreset) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => {
+                          setPresetStyleKey(s.id)
+                          setOpenPopover(null)
+                        }}
+                        className={`overflow-hidden rounded-lg border text-left transition-colors ${
+                          presetStyleKey === s.id
+                            ? 'border-primary bg-primary/10 ring-1 ring-primary/25'
+                            : 'border-border hover:border-muted-foreground/40'
+                        }`}
+                      >
+                        <span className="relative block aspect-4/3 w-full bg-muted">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- static previews */}
+                          <img
+                            src={s.previewSrc}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        </span>
+                        <span className="block px-2 py-1.5 text-xs font-medium text-foreground">
+                          {s.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div>
+                    <label
+                      htmlFor={idCustomGenStyle}
+                      className="mb-1 block text-xs text-muted-foreground"
+                    >
+                      Custom style prompt
+                    </label>
+                    <textarea
+                      id={idCustomGenStyle}
+                      value={customStylePrompt}
+                      onChange={(e) => setCustomStylePrompt(e.target.value)}
+                      rows={3}
+                      className="w-full rounded-lg border border-border bg-input px-2 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
+                      placeholder="Lighting, medium, palette…"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="relative">
+            <PillButton
+              active={openPopover === 'refs'}
+              aria-expanded={openPopover === 'refs'}
+              aria-haspopup={true}
+              onClick={() => togglePopover('refs')}
+            >
+              Refs{references.length > 0 ? ` ${references.length}` : ''}
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
+            </PillButton>
+            {openPopover === 'refs' && (
+              <div
+                role="dialog"
+                aria-label="Reference images"
+                className="absolute bottom-full left-0 z-[60] mb-2 w-[min(calc(100vw-2rem),18rem)] rounded-xl border border-border bg-card p-3 shadow-lg"
+              >
+                <p className="mb-2 text-xs text-muted-foreground">
+                  Up to 3 · max 2 MB each · Flash or Pro only
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {references.map((r) => (
+                    <div
+                      key={r.id}
+                      className="relative h-14 w-14 overflow-hidden rounded-lg border border-border bg-muted"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={r.previewUrl}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeReference(r.id)}
+                        className="absolute right-0 top-0 rounded bg-foreground/75 px-1 text-xs text-primary-foreground"
+                        aria-label="Remove"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                  {references.length < MAX_REFERENCE_IMAGES && (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex h-14 w-14 items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground"
+                    >
+                      <Plus className="h-5 w-5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="relative">
+            <PillButton
+              active={openPopover === 'character'}
+              aria-expanded={openPopover === 'character'}
+              aria-haspopup={true}
+              onClick={() => togglePopover('character')}
+            >
+              <span className="truncate">
+                {charName.trim() ? charName.trim() : 'Character'}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
+            </PillButton>
+            {openPopover === 'character' && (
+              <div
+                role="dialog"
+                aria-label="Character details"
+                className="absolute bottom-full left-0 z-[60] mb-2 w-[min(calc(100vw-2rem),19rem)] rounded-xl border border-border bg-card p-3 shadow-lg"
+              >
+                <p className="mb-2 text-xs text-muted-foreground">
+                  Required when using Pro, Standard, or custom style. For a quick
+                  portrait with Flash + a preset, leave empty.
+                </p>
+                <label
+                  htmlFor={idCharName}
+                  className="mb-1 block text-xs font-medium text-muted-foreground"
+                >
+                  Name
+                </label>
+                <input
+                  id={idCharName}
+                  value={charName}
+                  onChange={(e) => setCharName(e.target.value)}
+                  className="mb-3 w-full rounded-lg border border-border bg-input px-2 py-1.5 text-sm text-foreground"
+                  placeholder="Aria Voss"
                 />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                />
-              </svg>
-              Generating…
-            </>
-          ) : (
-            'Generate Character'
-          )}
-        </button>
+                <label
+                  htmlFor={idTraits}
+                  className="mb-1 block text-xs font-medium text-muted-foreground"
+                >
+                  Traits
+                </label>
+                <div className="flex min-h-[2.5rem] flex-wrap items-center gap-1 rounded-lg border border-border bg-input px-2 py-1">
+                  {traits.map((t, i) => (
+                    <span
+                      key={`${i}-${t}`}
+                      className="inline-flex items-center gap-0.5 rounded-full border border-border bg-muted/80 px-2 py-0.5 text-xs text-foreground"
+                    >
+                      <span className="max-w-[140px] truncate">{t}</span>
+                      <button
+                        type="button"
+                        onClick={() => setTraits((prev) => prev.filter((_, j) => j !== i))}
+                        className="text-muted-foreground hover:text-foreground"
+                        aria-label={`Remove ${t}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    id={idTraits}
+                    value={traitDraft}
+                    onChange={(e) => {
+                      const v = e.target.value
+                      if (!v.includes(',')) {
+                        setTraitDraft(v)
+                        return
+                      }
+                      const parts = v.split(',')
+                      const last = parts.pop() ?? ''
+                      setTraits((prev) => {
+                        const next = [...prev]
+                        for (const p of parts) {
+                          const piece = p.trim()
+                          if (piece) next.push(piece)
+                        }
+                        return next
+                      })
+                      setTraitDraft(last)
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing) return
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        const t = traitDraft.trim()
+                        if (!t) return
+                        setTraits((prev) => [...prev, t])
+                        setTraitDraft('')
+                      }
+                      if (e.key === 'Backspace' && !traitDraft && traits.length > 0) {
+                        e.preventDefault()
+                        setTraits((prev) => prev.slice(0, -1))
+                      }
+                    }}
+                    className="min-w-[6ch] flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                    placeholder={traits.length ? 'Add…' : 'Trait, Enter'}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={handleGenerate}
+              disabled={loading}
+              aria-busy={loading}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50"
+            >
+              {loading ? (
+                <>
+                  <svg
+                    className="h-4 w-4 animate-spin"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
+                  </svg>
+                  …
+                </>
+              ) : (
+                <>
+                  Generate
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+          </div>
+        </div>
       </div>
     </section>
   )

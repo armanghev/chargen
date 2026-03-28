@@ -31,7 +31,7 @@ export default async function ProjectPage({
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-[max(6rem,env(safe-area-inset-bottom))]">
         {characters.length === 0 ? (
           <ProjectGalleryEmpty projectId={project.id} />
         ) : (
