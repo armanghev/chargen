@@ -37,16 +37,25 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
 
   const [activeTraits, setActiveTraits] = useState<string[]>([])
 
-  const allTraits = useMemo(() => {
-    const set = new Set<string>()
-    characters.forEach((c) => c.traits.forEach((t) => set.add(t)))
-    return Array.from(set).sort()
-  }, [characters])
-
   const searchFiltered = useMemo(
     () => filterCharactersBySearchQuery(characters, searchQuery),
     [characters, searchQuery]
   )
+
+  /** Trait chips reflect the current search only — traits present on at least one search hit. */
+  const traitsForChips = useMemo(() => {
+    const set = new Set<string>()
+    searchFiltered.forEach((c) => c.traits.forEach((t) => set.add(t)))
+    return Array.from(set).sort()
+  }, [searchFiltered])
+
+  useEffect(() => {
+    const available = new Set(traitsForChips)
+    setActiveTraits((prev) => {
+      const next = prev.filter((t) => available.has(t))
+      return next.length === prev.length ? prev : next
+    })
+  }, [traitsForChips])
 
   const filtered = useMemo(
     () => filterCharactersByTraits(searchFiltered, activeTraits),
@@ -123,10 +132,10 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
         </div>
       </div>
 
-      {allTraits.length > 0 && (
+      {traitsForChips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-6">
           <span className="text-xs text-muted-foreground">Filter by trait:</span>
-          {allTraits.map((t) => (
+          {traitsForChips.map((t) => (
             <button
               key={t}
               type="button"
