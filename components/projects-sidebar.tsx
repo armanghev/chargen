@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react'
+import { ChevronLeft, LayoutGrid } from 'lucide-react'
 import { activeProjectIdFromPathname } from '@/lib/projects-path'
 import {
   PROJECTS_SIDEBAR_WIDTH_COLLAPSED,
   PROJECTS_SIDEBAR_WIDTH_EXPANDED,
+  PROJECTS_SIDEBAR_WIDTH_TRANSITION,
   useProjectsSidebar,
 } from '@/components/projects-sidebar-context'
 
@@ -35,7 +36,7 @@ export function ProjectsSidebar({ projects }: Props) {
 
   return (
     <aside
-      className={`shrink-0 border-r border-border overflow-y-auto max-h-[calc(100vh-5rem)] ${
+      className={`shrink-0 border-r border-border overflow-x-hidden overflow-y-auto max-h-[calc(100vh-5rem)] ${PROJECTS_SIDEBAR_WIDTH_TRANSITION} ${
         collapsed
           ? `px-1.5 py-2 flex flex-col items-center gap-2 ${widthClass}`
           : `pr-4 py-0 ${widthClass}`
@@ -52,18 +53,19 @@ export function ProjectsSidebar({ projects }: Props) {
         <button
           type="button"
           onClick={toggleCollapsed}
-          className={`rounded-lg border border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 ${
+          className={`rounded-lg border border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 active:scale-[0.97] motion-reduce:active:scale-100 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
             collapsed ? 'p-2' : 'p-1.5'
           }`}
           aria-expanded={!collapsed}
           aria-controls="projects-sidebar-nav"
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {collapsed ? (
-            <ChevronRight className="size-4" aria-hidden />
-          ) : (
-            <ChevronLeft className="size-4" aria-hidden />
-          )}
+          <ChevronLeft
+            className={`size-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              collapsed ? 'rotate-180' : 'rotate-0'
+            }`}
+            aria-hidden
+          />
         </button>
       </div>
 

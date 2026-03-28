@@ -17,6 +17,10 @@ const STORAGE_KEY = 'chargen-projects-sidebar-collapsed'
 export const PROJECTS_SIDEBAR_WIDTH_EXPANDED = 'w-60'
 export const PROJECTS_SIDEBAR_WIDTH_COLLAPSED = 'w-14'
 
+/** Use on the sidebar aside and any spacer that mirrors its width so they animate in lockstep. */
+export const PROJECTS_SIDEBAR_WIDTH_TRANSITION =
+  'transition-[width] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
+
 type Ctx = {
   collapsed: boolean
   setCollapsed: (next: boolean) => void

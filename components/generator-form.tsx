@@ -28,6 +28,7 @@ import { useProjectGeneration } from '@/components/project-generation-context'
 import {
   PROJECTS_SIDEBAR_WIDTH_COLLAPSED,
   PROJECTS_SIDEBAR_WIDTH_EXPANDED,
+  PROJECTS_SIDEBAR_WIDTH_TRANSITION,
   useProjectsSidebarOptional,
 } from '@/components/projects-sidebar-context'
 
@@ -321,7 +322,10 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
     >
       <div className="mx-auto flex w-full max-w-[1600px] gap-6 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-0 sm:px-6">
         {/* Spacer matches projects sidebar width (expanded w-60 vs collapsed w-14) + gap-6 to main column. */}
-        <div className={`hidden shrink-0 lg:block ${sidebarSpacerClass}`} aria-hidden />
+        <div
+          className={`hidden shrink-0 lg:block ${PROJECTS_SIDEBAR_WIDTH_TRANSITION} ${sidebarSpacerClass}`}
+          aria-hidden
+        />
         <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-3">
           <div className="rounded-2xl border border-border bg-card/95 p-2 shadow-[0_-4px_24px_rgba(42,33,24,0.08)] backdrop-blur-sm">
         <input
