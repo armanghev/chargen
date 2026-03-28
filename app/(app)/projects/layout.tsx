@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { getProjectsByUser } from '@/db/queries'
-import { ProjectsSidebar } from '@/components/projects-sidebar'
+import { ProjectsLayoutShell } from '@/components/projects-layout-shell'
 
 export default async function ProjectsLayout({
   children,
@@ -13,10 +13,5 @@ export default async function ProjectsLayout({
 
   const projects = await getProjectsByUser(userId)
 
-  return (
-    <div className="flex gap-6 items-stretch min-h-[min(100vh,1200px)]">
-      <ProjectsSidebar projects={projects} />
-      <div className="flex flex-1 min-h-0 min-w-0 flex-col">{children}</div>
-    </div>
-  )
+  return <ProjectsLayoutShell projects={projects}>{children}</ProjectsLayoutShell>
 }

@@ -2,7 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react'
 import { activeProjectIdFromPathname } from '@/lib/projects-path'
+import {
+  PROJECTS_SIDEBAR_WIDTH_COLLAPSED,
+  PROJECTS_SIDEBAR_WIDTH_EXPANDED,
+  useProjectsSidebar,
+} from '@/components/projects-sidebar-context'
 
 export type ProjectsSidebarProject = {
   id: string
@@ -18,29 +24,103 @@ type Props = {
 
 export function ProjectsSidebar({ projects }: Props) {
   const pathname = usePathname()
+  const { collapsed, toggleCollapsed } = useProjectsSidebar()
   const activeProjectId = activeProjectIdFromPathname(pathname)
   const isProjectsIndex =
     pathname === '/projects' || pathname === '/projects/'
 
+  const widthClass = collapsed
+    ? PROJECTS_SIDEBAR_WIDTH_COLLAPSED
+    : PROJECTS_SIDEBAR_WIDTH_EXPANDED
+
   return (
-    // TODO: narrow viewports — collapsible drawer / sheet so sidebar does not crowd the canvas
-    <aside className="w-60 shrink-0 border-r border-border pr-4 overflow-y-auto max-h-[calc(100vh-5rem)]">
-      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-3">
-        Projects
-      </p>
-      <nav className="flex flex-col gap-1">
-        <Link
-          href="/projects"
-          className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-            isProjectsIndex
-              ? 'bg-primary text-primary-foreground'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+    <aside
+      className={`shrink-0 border-r border-border overflow-y-auto max-h-[calc(100vh-5rem)] ${
+        collapsed
+          ? `px-1.5 py-2 flex flex-col items-center gap-2 ${widthClass}`
+          : `pr-4 py-0 ${widthClass}`
+      }`}
+    >
+      <div
+        className={`flex w-full ${collapsed ? 'flex-col items-center gap-2' : 'items-center justify-between gap-2 mb-3'}`}
+      >
+        {!collapsed && (
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            Projects
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          className={`rounded-lg border border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 ${
+            collapsed ? 'p-2' : 'p-1.5'
           }`}
+          aria-expanded={!collapsed}
+          aria-controls="projects-sidebar-nav"
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          All projects
-        </Link>
+          {collapsed ? (
+            <ChevronRight className="size-4" aria-hidden />
+          ) : (
+            <ChevronLeft className="size-4" aria-hidden />
+          )}
+        </button>
+      </div>
+
+      <nav
+        id="projects-sidebar-nav"
+        className={`flex flex-col gap-1 min-h-0 ${collapsed ? 'items-center w-full overflow-y-auto' : ''}`}
+      >
+        {collapsed ? (
+          <Link
+            href="/projects"
+            title="All projects"
+            aria-label="All projects"
+            aria-current={isProjectsIndex ? 'page' : undefined}
+            className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
+              isProjectsIndex
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            <LayoutGrid className="size-4 shrink-0" aria-hidden />
+          </Link>
+        ) : (
+          <Link
+            href="/projects"
+            className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+              isProjectsIndex
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            All projects
+          </Link>
+        )}
+
         {projects.map((p) => {
           const active = activeProjectId === p.id
+          const initial = (p.name.trim().charAt(0) || '?').toUpperCase()
+
+          if (collapsed) {
+            return (
+              <Link
+                key={p.id}
+                href={`/projects/${p.id}`}
+                title={p.name}
+                aria-label={p.name}
+                aria-current={active ? 'page' : undefined}
+                className={`flex h-9 w-9 items-center justify-center rounded-lg text-xs font-semibold transition-colors ${
+                  active
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted/60 text-foreground hover:bg-muted'
+                }`}
+              >
+                {initial}
+              </Link>
+            )
+          }
+
           return (
             <Link
               key={p.id}

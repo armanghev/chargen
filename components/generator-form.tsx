@@ -25,6 +25,11 @@ import {
 } from '@/lib/character-styles'
 import { modelSupportsReferenceImages } from '@/lib/gemini'
 import { useProjectGeneration } from '@/components/project-generation-context'
+import {
+  PROJECTS_SIDEBAR_WIDTH_COLLAPSED,
+  PROJECTS_SIDEBAR_WIDTH_EXPANDED,
+  useProjectsSidebarOptional,
+} from '@/components/projects-sidebar-context'
 
 const MAX_REFERENCE_IMAGES = 3
 /** Must match server `MAX_REFERENCE_BYTES` in projects/[id]/actions.ts */
@@ -118,6 +123,10 @@ function PillButton({
 export function GeneratorForm({ projectId }: { projectId: string }) {
   const router = useRouter()
   const { setGenerating } = useProjectGeneration()
+  const projectsSidebar = useProjectsSidebarOptional()
+  const sidebarSpacerClass = projectsSidebar?.collapsed
+    ? PROJECTS_SIDEBAR_WIDTH_COLLAPSED
+    : PROJECTS_SIDEBAR_WIDTH_EXPANDED
   const [loading, setLoading] = useState(false)
 
   const [prompt, setPrompt] = useState('')
@@ -311,8 +320,8 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
       aria-label="Generate character"
     >
       <div className="mx-auto flex w-full max-w-[1600px] gap-6 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-0 sm:px-6">
-        {/* Spacer aligns the bar with the main column (sidebar is w-60 + gap-6 in projects layout). */}
-        <div className="hidden w-60 shrink-0 lg:block" aria-hidden />
+        {/* Spacer matches projects sidebar width (expanded w-60 vs collapsed w-14) + gap-6 to main column. */}
+        <div className={`hidden shrink-0 lg:block ${sidebarSpacerClass}`} aria-hidden />
         <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-3">
           <div className="rounded-2xl border border-border bg-card/95 p-2 shadow-[0_-4px_24px_rgba(42,33,24,0.08)] backdrop-blur-sm">
         <input
