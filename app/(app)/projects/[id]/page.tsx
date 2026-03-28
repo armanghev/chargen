@@ -3,8 +3,8 @@ import { auth } from '@clerk/nextjs/server'
 import { redirect, notFound } from 'next/navigation'
 import { getProjectById, getAllCharactersByProject } from '@/db/queries'
 import { ProjectCharacterGallery } from '@/components/project-character-gallery'
-import { ProjectGalleryEmpty } from '@/components/project-gallery-empty'
 import { GeneratorForm } from '@/components/generator-form'
+import { ProjectGenerationProvider } from '@/components/project-generation-context'
 
 export default async function ProjectPage({
   params,
@@ -23,18 +23,19 @@ export default async function ProjectPage({
   if (!project) notFound()
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-0">
-      <div className="mb-4 shrink-0">
-        <h1 className="text-2xl font-bold text-foreground">{project.name}</h1>
-        {project.description && (
-          <p className="text-muted-foreground text-sm mt-1">{project.description}</p>
-        )}
-      </div>
+    <ProjectGenerationProvider>
+      <div className="flex min-h-0 flex-1 flex-col gap-0">
+        <div className="mb-4 shrink-0">
+          <h1 className="text-2xl font-bold text-foreground">{project.name}</h1>
+          {project.description && (
+            <p className="text-muted-foreground text-sm mt-1">{project.description}</p>
+          )}
+        </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-[max(6rem,env(safe-area-inset-bottom))]">
-        {characters.length === 0 ? (
-          <ProjectGalleryEmpty projectId={project.id} />
-        ) : (
+        <div
+          id="project-gallery-scroll"
+          className="min-h-0 flex-1 overflow-y-auto scroll-pb-[max(7rem,env(safe-area-inset-bottom))] pb-[max(6rem,env(safe-area-inset-bottom))]"
+        >
           <Suspense
             fallback={
               <div className="py-12 text-center text-sm text-muted-foreground">
@@ -55,13 +56,10 @@ export default async function ProjectPage({
               projectId={project.id}
             />
           </Suspense>
-        )}
-      </div>
+        </div>
 
-      <GeneratorForm
-        projectId={project.id}
-        removeBgEnabled={Boolean(process.env.REMOVE_BG_API_KEY)}
-      />
-    </div>
+        <GeneratorForm projectId={project.id} />
+      </div>
+    </ProjectGenerationProvider>
   )
 }

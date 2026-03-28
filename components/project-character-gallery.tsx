@@ -1,8 +1,17 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { CharacterCard } from '@/components/character-card'
+import { GeneratingCharacterCard } from '@/components/generating-character-card'
+import { ProjectGalleryEmpty } from '@/components/project-gallery-empty'
+import { useProjectGeneration } from '@/components/project-generation-context'
 import { filterCharactersBySearchQuery } from '@/lib/character-search-filter'
 import { filterCharactersByTraits } from '@/lib/character-trait-filter'
 
@@ -27,6 +36,7 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
+  const { generating } = useProjectGeneration()
 
   const qFromUrl = searchParams.get('q') ?? ''
   const [searchQuery, setSearchQuery] = useState(qFromUrl)
@@ -62,7 +72,46 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
     [searchFiltered, activeTraits]
   )
 
+  /** Scroll to the generating skeleton as soon as the user starts generation (not after the image returns). */
+  useLayoutEffect(() => {
+    if (!generating) return
+
+    let cancelled = false
+    let attempts = 0
+    const maxAttempts = 40
+
+    function tryScroll() {
+      if (cancelled) return
+      const el = document.getElementById('gallery-generating-slot')
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+      attempts += 1
+      if (attempts < maxAttempts) {
+        requestAnimationFrame(tryScroll)
+      }
+    }
+
+    tryScroll()
+    return () => {
+      cancelled = true
+    }
+  }, [generating])
+
   const hasSearch = searchQuery.trim().length > 0
+
+  if (characters.length === 0 && !generating) {
+    return <ProjectGalleryEmpty projectId={projectId} />
+  }
+
+  if (characters.length === 0 && generating) {
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <GeneratingCharacterCard />
+      </div>
+    )
+  }
 
   function pushQueryToUrl(nextRaw: string) {
     const params = new URLSearchParams(searchParams.toString())
@@ -162,7 +211,7 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
         </div>
       )}
 
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && !generating ? (
         <div className="py-12 text-center">
           {hasSearch && activeTraits.length === 0 ? (
             <div className="mx-auto max-w-sm space-y-4">
@@ -227,6 +276,7 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          {generating && <GeneratingCharacterCard key="__generating__" />}
           {filtered.map((c) => (
             <CharacterCard key={c.id} {...c} projectId={projectId} />
           ))}

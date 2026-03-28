@@ -21,10 +21,14 @@ export function CharacterCard({
   isVariant = false,
 }: Props) {
   return (
-    <Link
-      href={`/projects/${projectId}/characters/${id}`}
-      className="group block bg-card border border-border rounded-xl overflow-hidden hover:border-muted-foreground/30 transition-colors"
+    <div
+      id={`character-card-${id}`}
+      className="scroll-mt-[max(5rem,env(safe-area-inset-top))]"
     >
+      <Link
+        href={`/projects/${projectId}/characters/${id}`}
+        className="group block bg-card border border-border rounded-xl overflow-hidden hover:border-muted-foreground/30 transition-colors"
+      >
       <div className="relative aspect-square overflow-hidden bg-muted">
         {isVariant && (
           <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md bg-black/60 text-[10px] font-medium text-amber-200/95 border border-amber-700/50">
@@ -60,5 +64,6 @@ export function CharacterCard({
         </p>
       </div>
     </Link>
+    </div>
   )
 }

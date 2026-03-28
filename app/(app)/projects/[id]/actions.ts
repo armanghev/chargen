@@ -3,13 +3,14 @@
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import {
+  buildCharacterMetadata,
   generateCharacter,
   generateCharacterAdvanced,
   type GenerationStyleInput,
   type ModelKey,
   type ReferenceImageInput,
 } from '@/lib/gemini'
-import { resolveStyleKey } from '@/lib/character-styles'
+import { DEFAULT_STYLE_KEY, resolveStyleKey } from '@/lib/character-styles'
 import { uploadToR2 } from '@/lib/r2'
 import { createCharacter, getProjectById } from '@/db/queries'
 import { ensureClerkUserInDb } from '@/lib/ensure-clerk-user'
@@ -163,10 +164,27 @@ export async function generateAdvancedAction(
     .map((t) => t.trim())
     .filter(Boolean)
   const referenceImages = parseReferencePayloads(referencePayloads)
+
+  let finalName = name.trim()
+  let finalTraits = traits
+  if (!finalName) {
+    const styleKeyForMeta =
+      style.mode === 'preset' ? resolveStyleKey(styleKeyRaw) : DEFAULT_STYLE_KEY
+    const metaDescription =
+      finalTraits.length > 0
+        ? `${imagePrompt.trim()}\n\nTraits to reflect: ${finalTraits.join(', ')}.`
+        : imagePrompt.trim()
+    const metadata = await buildCharacterMetadata(metaDescription, styleKeyForMeta)
+    finalName = metadata.name
+    if (finalTraits.length === 0) {
+      finalTraits = metadata.traits
+    }
+  }
+
   const result = await generateCharacterAdvanced(
     imagePrompt,
-    name,
-    traits,
+    finalName,
+    finalTraits,
     modelKey,
     style,
     referenceImages

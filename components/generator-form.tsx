@@ -13,7 +13,6 @@ import { ChevronDown, Plus } from 'lucide-react'
 import {
   generateSimpleAction,
   generateAdvancedAction,
-  type GenerateResult,
   type ModelKey,
   type ReferenceImagePayload,
   type StyleKey,
@@ -24,7 +23,7 @@ import {
   type CharacterStylePreset,
 } from '@/lib/character-styles'
 import { modelSupportsReferenceImages } from '@/lib/gemini'
-import { CharacterResult } from './character-result'
+import { useProjectGeneration } from '@/components/project-generation-context'
 
 const MAX_REFERENCE_IMAGES = 3
 /** Must match server `MAX_REFERENCE_BYTES` in projects/[id]/actions.ts */
@@ -111,16 +110,10 @@ function PillButton({
   )
 }
 
-export function GeneratorForm({
-  projectId,
-  removeBgEnabled = false,
-}: {
-  projectId: string
-  removeBgEnabled?: boolean
-}) {
+export function GeneratorForm({ projectId }: { projectId: string }) {
   const router = useRouter()
+  const { setGenerating } = useProjectGeneration()
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<GenerateResult | null>(null)
 
   const [prompt, setPrompt] = useState('')
   const [charName, setCharName] = useState('')
@@ -209,15 +202,27 @@ export function GeneratorForm({
     })
   }
 
-  /** Flash + preset style + no explicit character fields → simple generation (name from model). */
+  /** After a successful run: fresh prompt for the next character. Model/style prefs stay. */
+  function resetFormAfterSuccess() {
+    setPrompt('')
+    setCharName('')
+    setTraits([])
+    setTraitDraft('')
+    setCustomStylePrompt('')
+    setReferences((prev) => {
+      for (const r of prev) {
+        URL.revokeObjectURL(r.previewUrl)
+      }
+      return []
+    })
+  }
+
+  /**
+   * Flash + preset + no manual name → one-shot generation (name/traits from the text model).
+   * User traits are merged into the description; no separate “Character name” required.
+   */
   function shouldUseSimplePath(): boolean {
-    return (
-      modelKey === 'flash' &&
-      styleTab === 'preset' &&
-      !charName.trim() &&
-      traits.length === 0 &&
-      !traitDraft.trim()
-    )
+    return modelKey === 'flash' && styleTab === 'preset' && !charName.trim()
   }
 
   const modelLabel = MODEL_OPTIONS.find((m) => m.key === modelKey)?.label ?? modelKey
@@ -228,9 +233,8 @@ export function GeneratorForm({
 
   async function handleGenerate() {
     setLoading(true)
-    setResult(null)
+    setGenerating(true)
     try {
-      let res: GenerateResult
       const refPayloads =
         references.length > 0
           ? await referenceItemsToPayloads(references)
@@ -241,9 +245,14 @@ export function GeneratorForm({
           toast.error('Describe your character')
           return
         }
-        res = await generateSimpleAction(
+        const traitParts = [...traits, traitDraft.trim()].filter(Boolean)
+        const description =
+          traitParts.length > 0
+            ? `${prompt.trim()}\n\nTraits to reflect in this character: ${traitParts.join(', ')}.`
+            : prompt.trim()
+        await generateSimpleAction(
           projectId,
-          prompt.trim(),
+          description,
           refPayloads,
           'preset',
           presetStyleKey,
@@ -254,12 +263,6 @@ export function GeneratorForm({
           toast.error('Enter an image prompt')
           return
         }
-        if (!charName.trim()) {
-          toast.error(
-            'Add a name in Character, or use Flash with a preset for quick generation'
-          )
-          return
-        }
         if (styleTab === 'custom' && !customStylePrompt.trim()) {
           toast.error('Enter a custom style prompt')
           return
@@ -268,8 +271,9 @@ export function GeneratorForm({
           toast.error('Reference images require Flash or Pro')
           return
         }
-        const traitsRaw = [...traits, traitDraft.trim()].filter(Boolean).join(',')
-        res = await generateAdvancedAction(
+        const traitParts = [...traits, traitDraft.trim()].filter(Boolean)
+        const traitsRaw = traitParts.join(',')
+        await generateAdvancedAction(
           projectId,
           prompt.trim(),
           charName.trim(),
@@ -281,13 +285,14 @@ export function GeneratorForm({
           styleTab === 'custom' ? customStylePrompt : undefined
         )
       }
-      setResult(res)
+      resetFormAfterSuccess()
       router.refresh()
       setOpenPopover(null)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Generation failed')
     } finally {
       setLoading(false)
+      setGenerating(false)
     }
   }
 
@@ -301,19 +306,6 @@ export function GeneratorForm({
         {/* Spacer aligns the bar with the main column (sidebar is w-60 + gap-6 in projects layout). */}
         <div className="hidden w-60 shrink-0 lg:block" aria-hidden />
         <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-3">
-          {result && (
-            <div className="max-h-[min(40vh,420px)] overflow-y-auto rounded-xl border border-border bg-card/90 px-3 py-3 shadow-sm">
-              <CharacterResult
-                result={result}
-                projectId={projectId}
-                removeBgEnabled={removeBgEnabled}
-                onImageUrlUpdated={(url) =>
-                  setResult((r) => (r ? { ...r, imageUrl: url } : null))
-                }
-              />
-            </div>
-          )}
-
           <div
             ref={popoverRootRef}
             className="rounded-2xl border border-border bg-card/95 p-2 shadow-[0_-4px_24px_rgba(42,33,24,0.08)] backdrop-blur-sm"
