@@ -16,7 +16,7 @@ import {
   type ModelKey,
   type ReferenceImagePayload,
   type StyleKey,
-} from '@/app/(app)/projects/[id]/generate/actions'
+} from '@/app/(app)/projects/[id]/actions'
 import {
   DEFAULT_STYLE_KEY,
   STYLE_PRESETS,
@@ -27,7 +27,7 @@ import { dismiss, isDismissed } from '@/lib/onboarding-storage'
 import { CharacterResult } from './character-result'
 
 const MAX_REFERENCE_IMAGES = 3
-/** Must match server `MAX_REFERENCE_BYTES` in generate/actions.ts */
+/** Must match server `MAX_REFERENCE_BYTES` in projects/[id]/actions.ts */
 const MAX_REFERENCE_FILE_BYTES = 2 * 1024 * 1024
 
 type ReferenceItem = { id: string; file: File; previewUrl: string }

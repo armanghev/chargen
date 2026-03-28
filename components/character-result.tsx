@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
-import type { GenerateResult } from '@/app/(app)/projects/[id]/generate/actions'
+import type { GenerateResult } from '@/app/(app)/projects/[id]/actions'
 import { removeBackgroundAction } from '@/app/(app)/projects/[id]/characters/[charId]/actions'
 
 type Props = {
