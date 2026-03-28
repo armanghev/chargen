@@ -137,7 +137,26 @@ body {
   animation-delay: 0.48s;
 }
 
+@keyframes trait-filter-popover-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.trait-filter-popover-animate {
+  animation: trait-filter-popover-in 0.2s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .trait-filter-popover-animate {
+    animation: none;
+  }
+
   .landing-hero-line {
     animation: none;
     transform: scaleX(1);

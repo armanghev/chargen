@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 type Props = {
   id: string
@@ -12,10 +12,19 @@ type Props = {
   createdAt: Date
   /** Derived from another character in this project */
   isVariant?: boolean
+  /** When set (e.g. gallery trait filter), matching pills are emphasized and listed first so they stay visible before +n */
+  activeTraitFilters?: string[]
 }
 
-const PILL_CLASS =
-  'max-w-full shrink-0 px-2 py-0.5 bg-background/80 border border-border/60 text-muted-foreground rounded-full text-xs'
+const PILL_BASE =
+  'max-w-full shrink-0 border px-2 py-0.5 rounded-full text-xs transition-colors duration-150'
+
+function pillClassName(highlighted: boolean): string {
+  return highlighted
+    ? `${PILL_BASE} border-primary/50 bg-primary/12 font-medium text-foreground ring-1 ring-primary/20`
+    : `${PILL_BASE} border-border/60 bg-background/80 text-muted-foreground`
+}
+
 const PLUS_CLASS = 'shrink-0 px-2 py-0.5 text-muted-foreground text-xs'
 
 /** Max k traits to show on one row; remainder as +m. k === traits.length means no + chip. */
@@ -59,11 +68,29 @@ export function CharacterCard({
   imageUrl,
   createdAt,
   isVariant = false,
+  activeTraitFilters,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)
   const [visibleCount, setVisibleCount] = useState(traits.length)
-  const traitsKey = traits.join('\0')
+  const highlightSet = useMemo(
+    () => new Set(activeTraitFilters ?? []),
+    [activeTraitFilters],
+  )
+
+  const orderedTraits = useMemo(() => {
+    if (!activeTraitFilters?.length) return traits
+    const set = new Set(activeTraitFilters)
+    const matches: string[] = []
+    const rest: string[] = []
+    for (const t of traits) {
+      if (set.has(t)) matches.push(t)
+      else rest.push(t)
+    }
+    return [...matches, ...rest]
+  }, [traits, activeTraitFilters])
+
+  const orderedKey = useMemo(() => orderedTraits.join('\0'), [orderedTraits])
 
   useLayoutEffect(() => {
     const el = containerRef.current
@@ -75,8 +102,8 @@ export function CharacterCard({
       raf = requestAnimationFrame(() => {
         const container = containerRef.current
         const measure = measureRef.current
-        if (!container || !measure || traits.length === 0) {
-          setVisibleCount(traits.length)
+        if (!container || !measure || orderedTraits.length === 0) {
+          setVisibleCount(orderedTraits.length)
           return
         }
 
@@ -116,10 +143,10 @@ export function CharacterCard({
       cancelAnimationFrame(raf)
       ro.disconnect()
     }
-  }, [traits.length, traitsKey])
+  }, [orderedKey, orderedTraits.length])
 
-  const hidden = traits.length - visibleCount
-  const visibleTraits = traits.slice(0, visibleCount)
+  const hidden = orderedTraits.length - visibleCount
+  const visibleTraits = orderedTraits.slice(0, visibleCount)
 
   return (
     <div
@@ -152,13 +179,17 @@ export function CharacterCard({
               aria-hidden
               className="pointer-events-none absolute -left-[10000px] top-0 z-0 flex flex-nowrap items-center gap-x-1.5"
             >
-              {traits.map((t, i) => (
-                <span key={`m-${id}-${i}`} data-trait-chip className={PILL_CLASS}>
+              {orderedTraits.map((t, i) => (
+                <span
+                  key={`m-${id}-${i}`}
+                  data-trait-chip
+                  className={pillClassName(highlightSet.has(t))}
+                >
                   {t}
                 </span>
               ))}
-              {traits.length > 0 &&
-                Array.from({ length: traits.length }, (_, i) => i + 1).map((m) => (
+              {orderedTraits.length > 0 &&
+                Array.from({ length: orderedTraits.length }, (_, i) => i + 1).map((m) => (
                   <span
                     key={`p-${id}-${m}`}
                     data-plus-count={m}
@@ -173,7 +204,10 @@ export function CharacterCard({
               className="flex min-h-[1.5rem] flex-nowrap items-center gap-x-1.5 gap-y-1 overflow-hidden"
             >
               {visibleTraits.map((t, i) => (
-                <span key={`${id}-trait-${i}-${t}`} className={PILL_CLASS}>
+                <span
+                  key={`${id}-trait-${i}-${t}`}
+                  className={pillClassName(highlightSet.has(t))}
+                >
                   {t}
                 </span>
               ))}
