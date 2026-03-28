@@ -1,11 +1,12 @@
 'use client'
 
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
   useState,
-  type RefObject,
+  type MutableRefObject,
 } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -62,19 +63,23 @@ const MODEL_OPTIONS: { key: ModelKey; label: string; description: string }[] = [
 
 type PopoverId = 'model' | 'style' | 'refs' | 'character'
 
-function useClickOutside(
-  ref: RefObject<HTMLElement | null>,
-  onOutside: () => void,
-  enabled: boolean
+function useClosePopoverOnOutsidePointer(
+  openPopover: PopoverId | null,
+  anchorRefs: MutableRefObject<Record<PopoverId, HTMLDivElement | null>>,
+  onClose: () => void
 ) {
   useEffect(() => {
-    if (!enabled) return
-    const fn = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onOutside()
+    if (!openPopover) return
+    const fn = (e: Event) => {
+      const target = e.target
+      if (!(target instanceof Node)) return
+      const shell = anchorRefs.current[openPopover]
+      if (shell?.contains(target)) return
+      onClose()
     }
-    document.addEventListener('mousedown', fn)
-    return () => document.removeEventListener('mousedown', fn)
-  }, [ref, onOutside, enabled])
+    document.addEventListener('pointerdown', fn, true)
+    return () => document.removeEventListener('pointerdown', fn, true)
+  }, [openPopover, anchorRefs, onClose])
 }
 
 function PillButton({
@@ -129,7 +134,14 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
   referencesRef.current = references
 
   const [openPopover, setOpenPopover] = useState<PopoverId | null>(null)
-  const popoverRootRef = useRef<HTMLDivElement>(null)
+  /** Pill + panel for each control — only this subtree is “inside” the open popover. */
+  const popoverAnchorRefs = useRef<Record<PopoverId, HTMLDivElement | null>>({
+    model: null,
+    style: null,
+    refs: null,
+    character: null,
+  })
+  const closePopover = useCallback(() => setOpenPopover(null), [])
 
   const fid = useId()
   const idCharName = `${fid}-char-name`
@@ -137,11 +149,7 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
   const idCustomGenStyle = `${fid}-custom-gen-style`
   const idStyleGroup = `${fid}-style`
 
-  useClickOutside(
-    popoverRootRef,
-    () => setOpenPopover(null),
-    openPopover !== null
-  )
+  useClosePopoverOnOutsidePointer(openPopover, popoverAnchorRefs, closePopover)
 
   useEffect(() => {
     return () => {
@@ -306,10 +314,7 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
         {/* Spacer aligns the bar with the main column (sidebar is w-60 + gap-6 in projects layout). */}
         <div className="hidden w-60 shrink-0 lg:block" aria-hidden />
         <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-3">
-          <div
-            ref={popoverRootRef}
-            className="rounded-2xl border border-border bg-card/95 p-2 shadow-[0_-4px_24px_rgba(42,33,24,0.08)] backdrop-blur-sm"
-          >
+          <div className="rounded-2xl border border-border bg-card/95 p-2 shadow-[0_-4px_24px_rgba(42,33,24,0.08)] backdrop-blur-sm">
         <input
           ref={fileInputRef}
           type="file"
@@ -365,7 +370,12 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <div className="relative">
+          <div
+            className="relative"
+            ref={(el) => {
+              popoverAnchorRefs.current.model = el
+            }}
+          >
             <PillButton
               active={openPopover === 'model'}
               aria-expanded={openPopover === 'model'}
@@ -408,7 +418,12 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
             )}
           </div>
 
-          <div className="relative">
+          <div
+            className="relative"
+            ref={(el) => {
+              popoverAnchorRefs.current.style = el
+            }}
+          >
             <PillButton
               active={openPopover === 'style'}
               aria-expanded={openPopover === 'style'}
@@ -495,7 +510,12 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
             )}
           </div>
 
-          <div className="relative">
+          <div
+            className="relative"
+            ref={(el) => {
+              popoverAnchorRefs.current.refs = el
+            }}
+          >
             <PillButton
               active={openPopover === 'refs'}
               aria-expanded={openPopover === 'refs'}
@@ -550,7 +570,12 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
             )}
           </div>
 
-          <div className="relative">
+          <div
+            className="relative"
+            ref={(el) => {
+              popoverAnchorRefs.current.character = el
+            }}
+          >
             <PillButton
               active={openPopover === 'character'}
               aria-expanded={openPopover === 'character'}
