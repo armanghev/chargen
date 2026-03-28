@@ -1,31 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CharGen
 
-## Getting Started
+CharGen is a web app for generating AI character sheets: a portrait image plus a name and personality traits, organized into **projects**. Users sign in with [Clerk](https://clerk.com), generate images with **Google Gemini** (and Imagen where configured), store files on **Cloudflare R2**, and persist metadata in **Neon Postgres** via **Drizzle ORM**.
 
-First, run the development server:
+Anonymous visitors see a marketing landing page; signed-in users use `/projects` and the generator.
+
+## Stack
+
+| Area | Technology |
+|------|------------|
+| Framework | [Next.js](https://nextjs.org) 16 (App Router), React 19 |
+| Styling | Tailwind CSS 4 |
+| Auth | `@clerk/nextjs` (see `proxy.ts` for public routes) |
+| Database | Neon + Drizzle + `drizzle-kit` |
+| AI | `@google/generative-ai` (`lib/gemini.ts`) |
+| Storage | AWS S3 client → Cloudflare R2 (`lib/r2.ts`) |
+| Toasts | `sonner` |
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org) LTS
+- [pnpm](https://pnpm.io) (version pinned in `package.json` via `packageManager`)
+
+## Setup
 
 ```bash
 pnpm install
-pnpm dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Fill `.env.local` with real values from the Clerk dashboard, Neon, Cloudflare R2, and Google AI Studio. See `.env.example` for every variable.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+For local Clerk user sync, configure a webhook endpoint (e.g. via ngrok) pointing at `/api/webhooks/clerk` and set `CLERK_WEBHOOK_SECRET`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Commands
 
-## Learn More
+| Command | Purpose |
+|---------|---------|
+| `pnpm dev` | Development server |
+| `pnpm build` | Production build |
+| `pnpm start` | Run production server |
+| `pnpm lint` | ESLint |
+| `pnpm test` | Vitest (once) |
+| `pnpm test:watch` | Vitest watch mode |
+| `pnpm db:generate` | Generate Drizzle migrations from `db/schema.ts` |
+| `pnpm db:migrate` | Apply migrations |
+| `pnpm db:studio` | Drizzle Studio |
 
-To learn more about Next.js, take a look at the following resources:
+## Environment variables
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Required and optional keys are documented in **`.env.example`**. In short:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Clerk** — publishable + secret keys, URLs, webhook secret.
+- **`DATABASE_URL`** — Neon connection string.
+- **R2** — account ID, credentials, bucket, public URL.
+- **`GEMINI_API_KEY`** — Google Generative AI.
+- **`REMOVE_BG_API_KEY`** — optional background removal.
 
-## Deploy on Vercel
+## API access
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Create **API keys** under **Settings → API keys** (`/settings/api-keys`). Keys are hashed in the database; you can scope them to all projects or selected projects. Use `Authorization: Bearer <token>` on `GET /api/characters` and `GET /api/characters/[id]`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Optional integration tests can set `CHARGEN_TEST_API_KEY` and `RUN_API_INTEGRATION=1` (see `lib/__tests__/api.test.ts`).
+
+## Documentation
+
+- Agent-oriented context: [`AGENTS.md`](./AGENTS.md)
+- Product requirements: [`tasks/prd-character-generator.md`](./tasks/prd-character-generator.md)
+
+## Deploy
+
+Deploy to [Vercel](https://vercel.com) (or any Node host): set the same environment variables, run `pnpm build`, and register the Clerk webhook URL for production.
