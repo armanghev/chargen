@@ -452,17 +452,6 @@ export function GeneratorForm({
 
         {mode === 'simple' ? (
           <div className="space-y-3">
-            <GenerationStyleSection
-              idStyle={idStyle}
-              idCustomGenStyle={idCustomGenStyle}
-              styleTab={styleTab}
-              setStyleTab={setStyleTab}
-              presetStyleKey={presetStyleKey}
-              setPresetStyleKey={setPresetStyleKey}
-              customStylePrompt={customStylePrompt}
-              setCustomStylePrompt={setCustomStylePrompt}
-              presetOnly
-            />
             <label
               htmlFor={idSimpleDesc}
               className="block text-sm text-muted-foreground"
@@ -476,6 +465,17 @@ export function GeneratorForm({
               rows={3}
               className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
               placeholder="A stoic elven archer with a mysterious past..."
+            />
+            <GenerationStyleSection
+              idStyle={idStyle}
+              idCustomGenStyle={idCustomGenStyle}
+              styleTab={styleTab}
+              setStyleTab={setStyleTab}
+              presetStyleKey={presetStyleKey}
+              setPresetStyleKey={setPresetStyleKey}
+              customStylePrompt={customStylePrompt}
+              setCustomStylePrompt={setCustomStylePrompt}
+              presetOnly
             />
           </div>
         ) : (
