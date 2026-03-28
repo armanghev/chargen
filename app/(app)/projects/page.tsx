@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { getProjectsByUser } from '@/db/queries'
 import { ProjectCard } from '@/components/project-card'
 import { CreateProjectModal } from '@/components/create-project-modal'
+import { ProjectsEmptyState } from '@/components/projects-empty-state'
 
 export default async function ProjectsPage() {
   const { userId } = await auth()
@@ -23,10 +24,7 @@ export default async function ProjectsPage() {
       </div>
 
       {projects.length === 0 ? (
-        <div className="text-center py-24 text-muted-foreground">
-          <p className="text-lg mb-2">No projects yet</p>
-          <p className="text-sm">Create a project to start generating characters</p>
-        </div>
+        <ProjectsEmptyState />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {projects.map((p) => (
