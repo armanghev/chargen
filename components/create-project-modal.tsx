@@ -6,7 +6,16 @@ import { toast } from 'sonner'
 
 import { getFocusableIn } from '@/lib/focus-trap'
 
-export function CreateProjectModal() {
+const defaultTriggerClassName =
+  'px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-sm font-medium transition-colors'
+
+export function CreateProjectModal({
+  triggerLabel = 'New Project',
+  triggerClassName,
+}: {
+  triggerLabel?: string
+  triggerClassName?: string
+} = {}) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -81,9 +90,13 @@ export function CreateProjectModal() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-sm font-medium transition-colors"
+        className={
+          triggerClassName
+            ? `${defaultTriggerClassName} ${triggerClassName}`
+            : defaultTriggerClassName
+        }
       >
-        New Project
+        {triggerLabel}
       </button>
 
       {open && (
