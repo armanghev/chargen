@@ -27,7 +27,8 @@ describe.skipIf(!hasGemini)('buildCharacterMetadata', () => {
     'returns name, traits array, and expanded prompt from a description',
     async () => {
       const result = await buildCharacterMetadata(
-        'a grumpy old wizard who loves cats'
+        'a grumpy old wizard who loves cats',
+        'digital'
       )
       expect(result).toHaveProperty('name')
       expect(result).toHaveProperty('traits')

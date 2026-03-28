@@ -42,6 +42,8 @@ export const characters = pgTable('characters', {
   name: text('name').notNull(),
   traits: jsonb('traits').$type<string[]>().notNull().default([]),
   promptUsed: text('prompt_used').notNull(),
+  /** Generation style preset id from `lib/character-styles` (e.g. digital, anime). */
+  styleKey: text('style_key'),
   modelUsed: text('model_used').notNull(),
   imageUrl: text('image_url').notNull(),
   r2Key: text('r2_key').notNull(),

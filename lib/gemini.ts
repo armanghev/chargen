@@ -1,6 +1,21 @@
 import { GoogleGenerativeAI, type Part } from '@google/generative-ai'
+import {
+  getStylePreset,
+  mergeGenerationFinalImagePrompt,
+  mergeVariantFinalImagePrompt,
+  DEFAULT_STYLE_KEY,
+  type GenerationStyleInput,
+  type StyleKey,
+  type VariantStyleMergeInput,
+} from '@/lib/character-styles'
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY ?? '')
+
+export type {
+  StyleKey,
+  VariantStyleMergeInput,
+  GenerationStyleInput,
+} from '@/lib/character-styles'
 
 /** Image models can be slow; still bounded so the UI does not hang forever */
 const TEXT_REQUEST_MS = 90_000
@@ -91,14 +106,16 @@ export function parseLlmJson<T>(raw: string): T {
 }
 
 export async function buildCharacterMetadata(
-  description: string
+  description: string,
+  styleKey: StyleKey
 ): Promise<CharacterMetadata> {
   const model = genAI.getGenerativeModel({ model: TEXT_MODEL })
+  const styleLine = getStylePreset(styleKey).metadataStyleInstruction
 
   const prompt = `You are a character design assistant. Given a character description, return a JSON object with:
 - "name": a fitting character name (first + last or single name)
 - "traits": array of 3-5 personality trait words (e.g. "curious", "sarcastic", "loyal")
-- "imagePrompt": a detailed image generation prompt (80-120 words) for a portrait of this character, emphasizing face, expression, lighting, art style. Style: digital art portrait, detailed, dramatic lighting, neutral background.
+- "imagePrompt": a detailed image generation prompt (80-120 words) for a portrait of this character, emphasizing face, expression, lighting, and art direction. ${styleLine}
 
 Character description: "${description}"
 
@@ -173,11 +190,15 @@ export async function generateCharacterImage(
 export async function generateCharacter(
   description: string,
   modelKey: ModelKey,
+  style: GenerationStyleInput,
   referenceImages?: ReferenceImageInput[]
 ): Promise<GeneratedCharacter> {
-  const metadata = await buildCharacterMetadata(description)
+  const metadataStyleKey =
+    style.mode === 'preset' ? style.styleKey : DEFAULT_STYLE_KEY
+  const metadata = await buildCharacterMetadata(description, metadataStyleKey)
+  const promptUsed = mergeGenerationFinalImagePrompt(metadata.imagePrompt, style)
   const { imageBuffer, mimeType } = await generateCharacterImage(
-    metadata.imagePrompt,
+    promptUsed,
     modelKey,
     referenceImages
   )
@@ -186,7 +207,7 @@ export async function generateCharacter(
     mimeType,
     name: metadata.name,
     traits: metadata.traits,
-    promptUsed: metadata.imagePrompt,
+    promptUsed,
     modelUsed: MODELS[modelKey],
   }
 }
@@ -196,10 +217,12 @@ export async function generateCharacterAdvanced(
   name: string,
   traits: string[],
   modelKey: ModelKey,
+  style: GenerationStyleInput,
   referenceImages?: ReferenceImageInput[]
 ): Promise<GeneratedCharacter> {
+  const promptUsed = mergeGenerationFinalImagePrompt(imagePrompt, style)
   const { imageBuffer, mimeType } = await generateCharacterImage(
-    imagePrompt,
+    promptUsed,
     modelKey,
     referenceImages
   )
@@ -208,7 +231,7 @@ export async function generateCharacterAdvanced(
     mimeType,
     name,
     traits,
-    promptUsed: imagePrompt,
+    promptUsed,
     modelUsed: MODELS[modelKey],
   }
 }
@@ -218,6 +241,13 @@ export type VariantMetadata = {
   traits: string[]
   imagePrompt: string
 }
+
+/**
+ * When the user leaves the variant edit field empty, we still run the text model with this
+ * instruction so the image prompt stays well-formed.
+ */
+export const DEFAULT_VARIANT_EDIT_INSTRUCTION =
+  'No specific edits requested. Preserve the same character identity, pose, expression, and head-and-shoulders framing as the reference portrait. Produce a fresh render that stays faithful to the reference unless a different output style is applied separately.'
 
 /** Expands user edit instructions into a full prompt + updated name/traits for a variant portrait. */
 export async function buildVariantMetadata(
@@ -255,21 +285,25 @@ export async function generateCharacterVariant(
   basePromptUsed: string,
   editInstruction: string,
   modelKey: ModelKey,
-  baseImage: ReferenceImageInput
+  baseImage: ReferenceImageInput,
+  styleMerge: VariantStyleMergeInput
 ): Promise<GeneratedCharacter> {
   if (!modelSupportsReferenceImages(modelKey)) {
     throw new Error(
       'Character variants use the existing portrait as a reference. Choose Flash or Pro (Standard is text-only).'
     )
   }
+  const edit =
+    editInstruction.trim() || DEFAULT_VARIANT_EDIT_INSTRUCTION
   const metadata = await buildVariantMetadata(
     baseName,
     baseTraits,
     basePromptUsed,
-    editInstruction
+    edit
   )
+  const promptUsed = mergeVariantFinalImagePrompt(metadata.imagePrompt, styleMerge)
   const { imageBuffer, mimeType } = await generateCharacterImage(
-    metadata.imagePrompt,
+    promptUsed,
     modelKey,
     [baseImage]
   )
@@ -278,7 +312,7 @@ export async function generateCharacterVariant(
     mimeType,
     name: metadata.name,
     traits: metadata.traits,
-    promptUsed: metadata.imagePrompt,
+    promptUsed,
     modelUsed: MODELS[modelKey],
   }
 }

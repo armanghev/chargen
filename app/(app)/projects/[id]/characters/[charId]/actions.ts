@@ -12,6 +12,10 @@ import {
 import { deleteFromR2, uploadToR2 } from '@/lib/r2'
 import { removeBackgroundFromBuffer } from '@/lib/remove-bg'
 import { generateCharacterVariant, type ModelKey } from '@/lib/gemini'
+import {
+  resolveStyleKey,
+  type VariantStyleMergeInput,
+} from '@/lib/character-styles'
 import { ensureClerkUserInDb } from '@/lib/ensure-clerk-user'
 
 export type { ModelKey } from '@/lib/gemini'
@@ -191,14 +195,16 @@ export async function createCharacterVariantAction(
   charId: string,
   projectId: string,
   editInstruction: string,
-  modelKey: ModelKey
+  modelKey: ModelKey,
+  styleMode: 'same' | 'preset' | 'custom',
+  styleKeyRaw?: string,
+  customStylePrompt?: string
 ): Promise<CreateVariantResult> {
   const { userId } = await auth()
   if (!userId) redirect('/sign-in')
 
-  const trimmed = editInstruction.trim()
-  if (!trimmed) {
-    throw new Error('Describe what you want to change')
+  if (styleMode === 'same' && !editInstruction.trim()) {
+    throw new Error('Describe the changes you want for this variant')
   }
 
   const character = await getCharacterById(charId, userId)
@@ -220,14 +226,28 @@ export async function createCharacterVariantAction(
   const dataBase64 = imageBuffer.toString('base64')
   const baseImage = { mimeType: normalizedMime, dataBase64 }
 
+  let styleMerge: VariantStyleMergeInput
+  if (styleMode === 'custom') {
+    styleMerge = { mode: 'custom', customStylePrompt: customStylePrompt ?? '' }
+  } else {
+    styleMerge = {
+      mode: styleMode,
+      styleKey: resolveStyleKey(styleKeyRaw),
+    }
+  }
+
   const result = await generateCharacterVariant(
     character.name,
     character.traits as string[],
     character.promptUsed,
-    trimmed,
+    editInstruction,
     modelKey,
-    baseImage
+    baseImage,
+    styleMerge
   )
+
+  const storedStyleKey: string | null =
+    styleMode === 'custom' ? null : resolveStyleKey(styleKeyRaw)
 
   const ext = result.mimeType.split('/')[1] ?? 'png'
   const r2Key = `characters/${userId}/${projectId}/variants/${Date.now()}.${ext}`
@@ -244,6 +264,7 @@ export async function createCharacterVariantAction(
     imageUrl,
     r2Key,
     parentCharacterId: charId,
+    styleKey: storedStyleKey,
   })
 
   revalidatePath(`/projects/${projectId}`)

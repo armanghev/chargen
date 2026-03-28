@@ -32,6 +32,7 @@ export default async function CharacterDetailPage({
     imageUrl: c.imageUrl,
     createdAt: c.createdAt.toISOString(),
     parentCharacterId: c.parentCharacterId,
+    styleKey: c.styleKey,
   }))
 
   return (

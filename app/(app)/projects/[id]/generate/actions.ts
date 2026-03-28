@@ -5,15 +5,32 @@ import { redirect } from 'next/navigation'
 import {
   generateCharacter,
   generateCharacterAdvanced,
+  type GenerationStyleInput,
   type ModelKey,
   type ReferenceImageInput,
 } from '@/lib/gemini'
+import { resolveStyleKey } from '@/lib/character-styles'
 import { uploadToR2 } from '@/lib/r2'
 import { createCharacter, getProjectById } from '@/db/queries'
 import { ensureClerkUserInDb } from '@/lib/ensure-clerk-user'
 import { revalidatePath } from 'next/cache'
 
-export type { ModelKey } from '@/lib/gemini'
+export type { ModelKey, StyleKey, GenerationStyleInput } from '@/lib/gemini'
+
+function toGenerationStyleInput(
+  styleMode: 'preset' | 'custom',
+  styleKeyRaw?: string,
+  customStylePrompt?: string
+): GenerationStyleInput {
+  if (styleMode === 'custom') {
+    const trimmed = (customStylePrompt ?? '').trim()
+    if (!trimmed) {
+      throw new Error('Custom style prompt is required')
+    }
+    return { mode: 'custom', customStylePrompt: trimmed }
+  }
+  return { mode: 'preset', styleKey: resolveStyleKey(styleKeyRaw) }
+}
 
 /** Client → server action: optional reference images (base64 without data-URL prefix). */
 export type ReferenceImagePayload = {
@@ -74,7 +91,10 @@ export type GenerateResult = {
 export async function generateSimpleAction(
   projectId: string,
   description: string,
-  referencePayloads?: ReferenceImagePayload[]
+  referencePayloads?: ReferenceImagePayload[],
+  styleMode: 'preset' | 'custom' = 'preset',
+  styleKeyRaw?: string,
+  customStylePrompt?: string
 ): Promise<GenerateResult> {
   const { userId } = await auth()
   if (!userId) redirect('/sign-in')
@@ -82,8 +102,11 @@ export async function generateSimpleAction(
   const project = await getProjectById(projectId, userId)
   if (!project) throw new Error('Project not found')
 
+  const style = toGenerationStyleInput(styleMode, styleKeyRaw, customStylePrompt)
+  const storedStyleKey: string | null =
+    styleMode === 'custom' ? null : resolveStyleKey(styleKeyRaw)
   const referenceImages = parseReferencePayloads(referencePayloads)
-  const result = await generateCharacter(description, 'flash', referenceImages)
+  const result = await generateCharacter(description, 'flash', style, referenceImages)
 
   const ext = result.mimeType.split('/')[1] ?? 'png'
   const r2Key = `characters/${userId}/${projectId}/draft/${Date.now()}.${ext}`
@@ -99,6 +122,7 @@ export async function generateSimpleAction(
     modelUsed: result.modelUsed,
     imageUrl,
     r2Key,
+    styleKey: storedStyleKey,
   })
   revalidatePath(`/projects/${projectId}`)
 
@@ -120,7 +144,10 @@ export async function generateAdvancedAction(
   name: string,
   traitsRaw: string,
   modelKey: ModelKey,
-  referencePayloads?: ReferenceImagePayload[]
+  referencePayloads?: ReferenceImagePayload[],
+  styleMode: 'preset' | 'custom' = 'preset',
+  styleKeyRaw?: string,
+  customStylePrompt?: string
 ): Promise<GenerateResult> {
   const { userId } = await auth()
   if (!userId) redirect('/sign-in')
@@ -128,6 +155,9 @@ export async function generateAdvancedAction(
   const project = await getProjectById(projectId, userId)
   if (!project) throw new Error('Project not found')
 
+  const style = toGenerationStyleInput(styleMode, styleKeyRaw, customStylePrompt)
+  const storedStyleKey: string | null =
+    styleMode === 'custom' ? null : resolveStyleKey(styleKeyRaw)
   const traits = traitsRaw
     .split(',')
     .map((t) => t.trim())
@@ -138,6 +168,7 @@ export async function generateAdvancedAction(
     name,
     traits,
     modelKey,
+    style,
     referenceImages
   )
 
@@ -155,6 +186,7 @@ export async function generateAdvancedAction(
     modelUsed: result.modelUsed,
     imageUrl,
     r2Key,
+    styleKey: storedStyleKey,
   })
   revalidatePath(`/projects/${projectId}`)
 

@@ -15,7 +15,13 @@ import {
   type GenerateResult,
   type ModelKey,
   type ReferenceImagePayload,
+  type StyleKey,
 } from '@/app/(app)/projects/[id]/generate/actions'
+import {
+  DEFAULT_STYLE_KEY,
+  STYLE_PRESETS,
+  type CharacterStylePreset,
+} from '@/lib/character-styles'
 import { modelSupportsReferenceImages } from '@/lib/gemini'
 import { dismiss, isDismissed } from '@/lib/onboarding-storage'
 import { CharacterResult } from './character-result'
@@ -55,6 +61,125 @@ const MODEL_OPTIONS: { key: ModelKey; label: string; description: string }[] = [
   { key: 'pro', label: 'Pro', description: 'Highest quality' },
 ]
 
+function GenerationStyleSection({
+  idStyle,
+  idCustomGenStyle,
+  styleTab,
+  setStyleTab,
+  presetStyleKey,
+  setPresetStyleKey,
+  customStylePrompt,
+  setCustomStylePrompt,
+  advancedContext,
+  /** Simple tab: only preset tiles, no custom style. */
+  presetOnly = false,
+}: {
+  idStyle: string
+  idCustomGenStyle: string
+  styleTab: 'preset' | 'custom'
+  setStyleTab: (v: 'preset' | 'custom') => void
+  presetStyleKey: StyleKey
+  setPresetStyleKey: (v: StyleKey) => void
+  customStylePrompt: string
+  setCustomStylePrompt: (v: string) => void
+  /** Copy tailored for advanced (image prompt + style merge). */
+  advancedContext?: boolean
+  presetOnly?: boolean
+}) {
+  return (
+    <div role="group" aria-labelledby={idStyle}>
+      <p id={idStyle} className="block text-sm text-muted-foreground">
+        Style
+      </p>
+      <p className="text-xs text-muted-foreground mb-1">
+        {presetOnly
+          ? 'Choose a preset look for the portrait.'
+          : advancedContext
+            ? 'Preset adds fixed rendering hints; Custom appends your style line to the image prompt above.'
+            : 'Choose a preset look or describe a custom style for the portrait.'}
+      </p>
+      {!presetOnly && (
+        <div className="flex rounded-lg border border-border bg-muted p-1 gap-0.5 sm:gap-1 mb-3">
+          {(
+            [
+              { id: 'preset' as const, label: 'Preset' },
+              { id: 'custom' as const, label: 'Custom' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setStyleTab(opt.id)}
+              className={`flex-1 min-h-10 rounded-md text-xs sm:text-sm font-medium transition-colors touch-manipulation ${
+                styleTab === opt.id
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {(presetOnly || styleTab === 'preset') ? (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {STYLE_PRESETS.map((s: CharacterStylePreset) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setPresetStyleKey(s.id)}
+              className={`flex flex-col overflow-hidden rounded-lg border text-left transition-colors ${
+                presetStyleKey === s.id
+                  ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
+                  : 'border-border hover:border-muted-foreground/40'
+              }`}
+            >
+              <span className="relative aspect-4/3 w-full bg-muted">
+                {/* eslint-disable-next-line @next/next/no-img-element -- static previews from public/ */}
+                <img
+                  src={s.previewSrc}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </span>
+              <span className="px-2 py-1.5">
+                <span className="block text-sm font-medium text-foreground">{s.label}</span>
+                <span className="line-clamp-2 text-xs text-muted-foreground">{s.description}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div>
+          <label
+            htmlFor={idCustomGenStyle}
+            className="block text-xs text-muted-foreground mb-1"
+          >
+            Style prompt{' '}
+            <span className="normal-case font-normal text-muted-foreground/90">(required)</span>
+          </label>
+          <p className="text-xs text-muted-foreground mb-1">
+            {advancedContext
+              ? 'Appended to your image prompt. Describe the look (medium, lighting, era, brushwork).'
+              : 'Describe the look (medium, lighting, era, brushwork). Appended to the generated image prompt.'}
+          </p>
+          <textarea
+            id={idCustomGenStyle}
+            value={customStylePrompt}
+            onChange={(e) => setCustomStylePrompt(e.target.value)}
+            rows={3}
+            required
+            aria-required
+            className="w-full resize-none bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
+            placeholder="e.g. Soft gouache, muted palette, overcast daylight…"
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
 function ReferenceImagesBlock({
   references,
   fileInputRef,
@@ -70,7 +195,7 @@ function ReferenceImagesBlock({
 }) {
   return (
     <div className="space-y-2 pt-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between">
         <span className="text-sm text-muted-foreground">
           Reference images{' '}
           <span className="text-muted-foreground/80 font-normal">(optional)</span>
@@ -148,6 +273,9 @@ export function GeneratorForm({
   const [traits, setTraits] = useState<string[]>([])
   const [traitDraft, setTraitDraft] = useState('')
   const [modelKey, setModelKey] = useState<ModelKey>('flash')
+  const [styleTab, setStyleTab] = useState<'preset' | 'custom'>('preset')
+  const [presetStyleKey, setPresetStyleKey] = useState<StyleKey>(DEFAULT_STYLE_KEY)
+  const [customStylePrompt, setCustomStylePrompt] = useState('')
   const [references, setReferences] = useState<ReferenceItem[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const referencesRef = useRef(references)
@@ -159,6 +287,8 @@ export function GeneratorForm({
   const idCharName = `${fid}-char-name`
   const idTraits = `${fid}-traits`
   const idModel = `${fid}-model`
+  const idStyle = `${fid}-style`
+  const idCustomGenStyle = `${fid}-custom-gen-style`
 
   useEffect(() => {
     return () => {
@@ -227,11 +357,18 @@ export function GeneratorForm({
         res = await generateSimpleAction(
           projectId,
           description.trim(),
-          refPayloads
+          refPayloads,
+          'preset',
+          presetStyleKey,
+          undefined
         )
       } else {
         if (!imagePrompt.trim() || !charName.trim()) {
           toast.error('Prompt and name are required')
+          return
+        }
+        if (styleTab === 'custom' && !customStylePrompt.trim()) {
+          toast.error('Enter a custom style prompt')
           return
         }
         if (
@@ -250,7 +387,10 @@ export function GeneratorForm({
           charName.trim(),
           traitsRaw,
           modelKey,
-          refPayloads
+          refPayloads,
+          styleTab,
+          styleTab === 'preset' ? presetStyleKey : undefined,
+          styleTab === 'custom' ? customStylePrompt : undefined
         )
       }
       setResult(res)
@@ -273,10 +413,10 @@ export function GeneratorForm({
           >
             <p className="text-foreground/95">
               <span className="font-medium text-foreground">Simple</span> uses one
-              short description—we fill in the rest.{' '}
+              short description and a preset style—we fill in the rest.{' '}
               <span className="font-medium text-foreground">Advanced</span> gives
-              you the full image prompt, model choice, name, traits, and optional
-              reference images.
+              you the full image prompt, preset or custom style, model choice, name,
+              traits, and optional reference images.
             </p>
             <div className="mt-3 flex justify-end">
               <button
@@ -311,10 +451,11 @@ export function GeneratorForm({
         </div>
 
         {mode === 'simple' ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
+            <div>
             <label
               htmlFor={idSimpleDesc}
-              className="block text-sm text-muted-foreground"
+              className="block text-sm text-muted-foreground mb-1"
             >
               Describe your character
             </label>
@@ -322,9 +463,21 @@ export function GeneratorForm({
               id={idSimpleDesc}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              rows={3}
+              rows={4}
               className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
               placeholder="A stoic elven archer with a mysterious past..."
+            />
+            </div>
+            <GenerationStyleSection
+              idStyle={idStyle}
+              idCustomGenStyle={idCustomGenStyle}
+              styleTab={styleTab}
+              setStyleTab={setStyleTab}
+              presetStyleKey={presetStyleKey}
+              setPresetStyleKey={setPresetStyleKey}
+              customStylePrompt={customStylePrompt}
+              setCustomStylePrompt={setCustomStylePrompt}
+              presetOnly
             />
           </div>
         ) : (
@@ -345,6 +498,17 @@ export function GeneratorForm({
                 placeholder="Detailed portrait prompt..."
               />
             </div>
+            <GenerationStyleSection
+              idStyle={idStyle}
+              idCustomGenStyle={idCustomGenStyle}
+              styleTab={styleTab}
+              setStyleTab={setStyleTab}
+              presetStyleKey={presetStyleKey}
+              setPresetStyleKey={setPresetStyleKey}
+              customStylePrompt={customStylePrompt}
+              setCustomStylePrompt={setCustomStylePrompt}
+              advancedContext
+            />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
@@ -436,7 +600,7 @@ export function GeneratorForm({
               </div>
             </div>
             <div role="group" aria-labelledby={idModel}>
-              <p id={idModel} className="block text-sm text-muted-foreground mb-2">
+              <p id={idModel} className="block text-sm text-muted-foreground mb-1">
                 Model
               </p>
               <div className="grid grid-cols-3 gap-2">
