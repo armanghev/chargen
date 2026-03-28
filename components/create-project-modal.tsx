@@ -10,6 +10,7 @@ export function CreateProjectModal() {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
+  const nameInputRef = useRef<HTMLInputElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const nameId = useId()
   const descriptionId = useId()
@@ -34,7 +35,9 @@ export function CreateProjectModal() {
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     previousFocusRef.current = document.activeElement as HTMLElement | null
+    const t = window.setTimeout(() => nameInputRef.current?.focus(), 0)
     return () => {
+      window.clearTimeout(t)
       document.body.style.overflow = prev
       queueMicrotask(() => previousFocusRef.current?.focus?.())
     }
@@ -112,10 +115,10 @@ export function CreateProjectModal() {
                   Name *
                 </label>
                 <input
+                  ref={nameInputRef}
                   id={nameId}
                   name="name"
                   required
-                  autoFocus
                   className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
                   placeholder="My AI Project"
                 />

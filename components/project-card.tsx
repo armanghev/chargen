@@ -17,7 +17,7 @@ export function ProjectCard({
   createdAt,
 }: Props) {
   return (
-    <div className="relative group bg-card border border-border rounded-lg p-5 hover:border-muted-foreground/30 transition-colors">
+    <div className="relative bg-card border border-border rounded-lg p-5 hover:border-muted-foreground/30 transition-colors">
       <Link href={`/projects/${id}`} className="block">
         <h3 className="font-semibold text-foreground text-lg mb-1">{name}</h3>
         {description && (
@@ -33,7 +33,7 @@ export function ProjectCard({
           <span>{new Date(createdAt).toLocaleDateString()}</span>
         </div>
       </Link>
-      <div className="absolute top-3 right-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+      <div className="absolute top-3 right-3">
         <DeleteProjectButton projectId={id} projectName={name} />
       </div>
     </div>

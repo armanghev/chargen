@@ -126,7 +126,11 @@ export function RemoveBackgroundConfirmModal({
           }}
         >
           {previewPending ? (
-            <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-muted-foreground text-sm">
+            <div
+              className="w-full h-full flex flex-col items-center justify-center gap-3 text-muted-foreground text-sm"
+              role="status"
+              aria-live="polite"
+            >
               <svg className="h-8 w-8 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden>
                 <circle
                   className="opacity-25"

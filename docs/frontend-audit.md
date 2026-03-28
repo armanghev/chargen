@@ -275,4 +275,28 @@ Fix keyboard conflict and label associations first; then modals (focus order, `z
 
 ---
 
-*This audit documents issues for follow-up work; it does not imply fixes have been applied.*
+---
+
+## Remediation status (polish pass, 2026-03-27)
+
+Structural items below were verified in code or addressed in this pass:
+
+| Finding | Status |
+|---------|--------|
+| Arrow keys vs textarea (`character-family-gallery`) | **Resolved** — `isEditableTarget(document.activeElement)` skips gallery nav while typing. |
+| Generator label / id wiring | **Resolved** — `useId()`-based `htmlFor` / `id` on simple + advanced fields. |
+| Modal `z-index` | **Resolved** — `@theme` defines `--z-modal: 100`; modals use `z-modal`. |
+| Delete / remove-bg focus & Tab trap | **Resolved** — initial focus on Cancel; `getFocusableIn(panel)` trap; overlay uses `tabIndex={-1}`. |
+| Wheel forwarding | **Scoped** — listener on `layoutRef`, not `document`. |
+| Variant link contrast | **Resolved** — `text-link` tokens on cream background. |
+| Reference `alt` & touch targets (`generator-form`) | **Resolved** — descriptive alts; 44px slop on remove controls; trait chips use min 44px hit areas. |
+| Skip link (`landing-page`) | **Resolved** — `#main-content` skip link + `z-skip-link`. |
+| **Project delete hover-only** | **Addressed** — delete control always visible (`project-card`). |
+| **Create project focus** | **Addressed** — programmatic focus to name field on open; `Escape` via `window` keydown. |
+| Remove-bg preview loading | **Addressed** — `role="status"` + `aria-live="polite"` on loading region. |
+
+Optional follow-ups: shared modal primitive, `inert` on page behind dialogs, profiling the wheel handler, or a future real dark theme vs removing any stray `dark:` utilities if reintroduced.
+
+---
+
+*Original audit below documents the review; remediation rows above reflect follow-up work.*
