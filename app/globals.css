@@ -45,6 +45,17 @@
   --font-serif: var(--font-lora), ui-serif, Georgia, serif;
 }
 
+/* @theme --z-* tokens do not emit z-* utilities for arbitrary names; wire semantic layers */
+@layer utilities {
+  .z-modal {
+    z-index: var(--z-modal);
+  }
+
+  .z-skip-link {
+    z-index: var(--z-skip-link);
+  }
+}
+
 body {
   min-height: 100vh;
   background: linear-gradient(180deg, #ebe3d6 0%, #e2d8c8 100%);
