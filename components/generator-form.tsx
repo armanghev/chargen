@@ -88,10 +88,10 @@ function GenerationStyleSection({
 }) {
   return (
     <div role="group" aria-labelledby={idStyle}>
-      <p id={idStyle} className="block text-sm text-muted-foreground mb-2">
+      <p id={idStyle} className="block text-sm text-muted-foreground">
         Style
       </p>
-      <p className="text-xs text-muted-foreground mb-2">
+      <p className="text-xs text-muted-foreground mb-1">
         {presetOnly
           ? 'Choose a preset look for the portrait.'
           : advancedContext
@@ -159,7 +159,7 @@ function GenerationStyleSection({
             Style prompt{' '}
             <span className="normal-case font-normal text-muted-foreground/90">(required)</span>
           </label>
-          <p className="text-xs text-muted-foreground mb-2">
+          <p className="text-xs text-muted-foreground mb-1">
             {advancedContext
               ? 'Appended to your image prompt. Describe the look (medium, lighting, era, brushwork).'
               : 'Describe the look (medium, lighting, era, brushwork). Appended to the generated image prompt.'}
@@ -195,7 +195,7 @@ function ReferenceImagesBlock({
 }) {
   return (
     <div className="space-y-2 pt-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between">
         <span className="text-sm text-muted-foreground">
           Reference images{' '}
           <span className="text-muted-foreground/80 font-normal">(optional)</span>
@@ -451,10 +451,11 @@ export function GeneratorForm({
         </div>
 
         {mode === 'simple' ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
+            <div>
             <label
               htmlFor={idSimpleDesc}
-              className="block text-sm text-muted-foreground"
+              className="block text-sm text-muted-foreground mb-1"
             >
               Describe your character
             </label>
@@ -462,10 +463,11 @@ export function GeneratorForm({
               id={idSimpleDesc}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              rows={3}
+              rows={4}
               className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
               placeholder="A stoic elven archer with a mysterious past..."
             />
+            </div>
             <GenerationStyleSection
               idStyle={idStyle}
               idCustomGenStyle={idCustomGenStyle}
@@ -598,7 +600,7 @@ export function GeneratorForm({
               </div>
             </div>
             <div role="group" aria-labelledby={idModel}>
-              <p id={idModel} className="block text-sm text-muted-foreground mb-2">
+              <p id={idModel} className="block text-sm text-muted-foreground mb-1">
                 Model
               </p>
               <div className="grid grid-cols-3 gap-2">
