@@ -17,6 +17,9 @@
   --accent: #9a4d2f;
   --accent-hover: #7f3d26;
   --accent-foreground: #faf6f0;
+  /* Inline links on paper — darker than accent for WCAG AA small text on --background */
+  --link: #6b341f;
+  --link-hover: #4f2618;
 }
 
 @theme inline {
@@ -33,6 +36,8 @@
   --color-ring: var(--ring);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
   /* Modal overlays and skip link — single source for z-* utilities */
   --z-modal: 100;
   --z-skip-link: 200;

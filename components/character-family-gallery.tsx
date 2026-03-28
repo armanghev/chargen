@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { CharacterActions } from '@/components/character-actions'
 import { CharacterVariantForm } from '@/components/character-variant-form'
 import { formatModelUsedForDisplay } from '@/lib/gemini'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const SLIDE_MS = 320
 const SLIDE_EASE = 'cubic-bezier(0.25, 1, 0.5, 1)'
@@ -410,7 +411,7 @@ export function CharacterFamilyGallery({
                 aria-label="Previous portrait (loops)"
               >
                 <span className="text-lg leading-none" aria-hidden>
-                  ‹
+                  <ChevronLeft className="w-4 h-4" />
                 </span>
               </button>
               <button
@@ -421,7 +422,7 @@ export function CharacterFamilyGallery({
                 aria-label="Next portrait (loops)"
               >
                 <span className="text-lg leading-none" aria-hidden>
-                  ›
+                  <ChevronRight className="w-4 h-4" />
                 </span>
               </button>
               <div
@@ -447,7 +448,7 @@ export function CharacterFamilyGallery({
                 Variant of{' '}
                 <a
                   href={`/projects/${projectId}/characters/${parent.id}`}
-                  className="font-medium text-amber-950 underline decoration-amber-900/35 hover:text-foreground hover:decoration-foreground/40"
+                  className="font-medium text-link underline decoration-link/40 underline-offset-2 hover:text-link-hover hover:decoration-link-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
                   onClick={(e) => {
                     if (
                       e.metaKey ||
