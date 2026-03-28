@@ -67,6 +67,7 @@ export function CharacterFamilyGallery({
   removeBgEnabled,
 }: Props) {
   const galleryRef = useRef<HTMLDivElement>(null)
+  const layoutRef = useRef<HTMLDivElement>(null)
   const rightColumnRef = useRef<HTMLDivElement>(null)
   const pointerStartX = useRef<number | null>(null)
   const animating = useRef(false)
@@ -236,11 +237,16 @@ export function CharacterFamilyGallery({
     return () => window.removeEventListener('keydown', onKey)
   }, [hasNav, goPrev, goNext])
 
-  // On lg, forward wheel deltas to the right column when the pointer is elsewhere so
-  // the pane scrolls without hovering the scrollbar area. At scroll bounds, allow the
-  // default so the page can still scroll.
+  // On lg, forward wheel deltas to the right column when the pointer is over the layout
+  // (e.g. portrait) but not the scrollable column — so the pane scrolls without hovering
+  // the scrollbar. Scoped to the two-column container (not document) so other scroll
+  // surfaces (page chrome, nested modals, breadcrumbs) keep native behavior. At column
+  // scroll bounds, allow default so the page can still scroll.
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)')
+    const layout = layoutRef.current
+    if (!layout) return
+
     const onWheel = (e: WheelEvent) => {
       if (!mq.matches) return
       const el = rightColumnRef.current
@@ -257,9 +263,10 @@ export function CharacterFamilyGallery({
       el.scrollTop = Math.min(maxScroll, Math.max(0, el.scrollTop + dy))
     }
     const wheelOpts: AddEventListenerOptions = { capture: true, passive: false }
-    document.addEventListener('wheel', onWheel, wheelOpts)
-    return () => document.removeEventListener('wheel', onWheel, wheelOpts)
-  }, [])
+    layout.addEventListener('wheel', onWheel, wheelOpts)
+    return () => layout.removeEventListener('wheel', onWheel, wheelOpts)
+    // Re-run when the two-column layout mounts (e.g. members arrive after first paint).
+  }, [membersKey])
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -343,7 +350,10 @@ export function CharacterFamilyGallery({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start lg:items-stretch lg:min-h-0 lg:h-[calc(100dvh-11rem)]">
+      <div
+        ref={layoutRef}
+        className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start lg:items-stretch lg:min-h-0 lg:h-[calc(100dvh-11rem)]"
+      >
         <div className="flex items-start justify-center min-h-0 lg:min-h-0 lg:h-full">
           <div
             ref={galleryRef}
