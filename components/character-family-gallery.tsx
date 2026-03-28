@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { CharacterActions } from '@/components/character-actions'
 import { CharacterVariantForm } from '@/components/character-variant-form'
 import { formatModelUsedForDisplay } from '@/lib/gemini'
+import { parseStyleKey } from '@/lib/character-styles'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const SLIDE_MS = 320
@@ -56,6 +57,7 @@ export type CharacterFamilyMember = {
   imageUrl: string
   createdAt: string
   parentCharacterId: string | null
+  styleKey: string | null
 }
 
 type Props = {
@@ -542,12 +544,14 @@ export function CharacterFamilyGallery({
           <div className="border border-border rounded-xl p-6 bg-card/80 mb-0.5">
             <h2 className="text-lg font-semibold text-foreground mb-1">Create a variant</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              Variants are based on the portrait shown on the left. Switch images to pick a
-              different starting portrait, then describe your edit below.
+              Variants use the portrait on the left as reference. Switch images to change the
+              starting point. Use Same, Preset, or Custom output style; the variant prompt is
+              required only in Same mode.
             </p>
             <CharacterVariantForm
               charId={selected.id}
               projectId={projectId}
+              defaultStyleKey={parseStyleKey(selected.styleKey)}
               disabled={portraitTransitioning}
             />
           </div>
