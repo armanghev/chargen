@@ -71,6 +71,8 @@ function GenerationStyleSection({
   customStylePrompt,
   setCustomStylePrompt,
   advancedContext,
+  /** Simple tab: only preset tiles, no custom style. */
+  presetOnly = false,
 }: {
   idStyle: string
   idCustomGenStyle: string
@@ -82,6 +84,7 @@ function GenerationStyleSection({
   setCustomStylePrompt: (v: string) => void
   /** Copy tailored for advanced (image prompt + style merge). */
   advancedContext?: boolean
+  presetOnly?: boolean
 }) {
   return (
     <div role="group" aria-labelledby={idStyle}>
@@ -89,33 +92,37 @@ function GenerationStyleSection({
         Style
       </p>
       <p className="text-xs text-muted-foreground mb-2">
-        {advancedContext
-          ? 'Preset adds fixed rendering hints; Custom appends your style line to the image prompt above.'
-          : 'Choose a preset look or describe a custom style for the portrait.'}
+        {presetOnly
+          ? 'Choose a preset look for the portrait.'
+          : advancedContext
+            ? 'Preset adds fixed rendering hints; Custom appends your style line to the image prompt above.'
+            : 'Choose a preset look or describe a custom style for the portrait.'}
       </p>
-      <div className="flex rounded-lg border border-border bg-muted p-1 gap-0.5 sm:gap-1 mb-3">
-        {(
-          [
-            { id: 'preset' as const, label: 'Preset' },
-            { id: 'custom' as const, label: 'Custom' },
-          ] as const
-        ).map((opt) => (
-          <button
-            key={opt.id}
-            type="button"
-            onClick={() => setStyleTab(opt.id)}
-            className={`flex-1 min-h-10 rounded-md text-xs sm:text-sm font-medium transition-colors touch-manipulation ${
-              styleTab === opt.id
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
+      {!presetOnly && (
+        <div className="flex rounded-lg border border-border bg-muted p-1 gap-0.5 sm:gap-1 mb-3">
+          {(
+            [
+              { id: 'preset' as const, label: 'Preset' },
+              { id: 'custom' as const, label: 'Custom' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setStyleTab(opt.id)}
+              className={`flex-1 min-h-10 rounded-md text-xs sm:text-sm font-medium transition-colors touch-manipulation ${
+                styleTab === opt.id
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {styleTab === 'preset' ? (
+      {(presetOnly || styleTab === 'preset') ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {STYLE_PRESETS.map((s: CharacterStylePreset) => (
             <button
@@ -150,11 +157,11 @@ function GenerationStyleSection({
             className="block text-xs text-muted-foreground mb-1"
           >
             Style prompt{' '}
-            <span className="normal-case font-normal text-muted-foreground/90">(optional)</span>
+            <span className="normal-case font-normal text-muted-foreground/90">(required)</span>
           </label>
           <p className="text-xs text-muted-foreground mb-2">
             {advancedContext
-              ? 'Appended to your image prompt. Leave empty to use only the prompt text.'
+              ? 'Appended to your image prompt. Describe the look (medium, lighting, era, brushwork).'
               : 'Describe the look (medium, lighting, era, brushwork). Appended to the generated image prompt.'}
           </p>
           <textarea
@@ -162,6 +169,8 @@ function GenerationStyleSection({
             value={customStylePrompt}
             onChange={(e) => setCustomStylePrompt(e.target.value)}
             rows={3}
+            required
+            aria-required
             className="w-full resize-none bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
             placeholder="e.g. Soft gouache, muted palette, overcast daylight…"
           />
@@ -349,13 +358,17 @@ export function GeneratorForm({
           projectId,
           description.trim(),
           refPayloads,
-          styleTab,
-          styleTab === 'preset' ? presetStyleKey : undefined,
-          styleTab === 'custom' ? customStylePrompt : undefined
+          'preset',
+          presetStyleKey,
+          undefined
         )
       } else {
         if (!imagePrompt.trim() || !charName.trim()) {
           toast.error('Prompt and name are required')
+          return
+        }
+        if (styleTab === 'custom' && !customStylePrompt.trim()) {
+          toast.error('Enter a custom style prompt')
           return
         }
         if (
@@ -400,7 +413,7 @@ export function GeneratorForm({
           >
             <p className="text-foreground/95">
               <span className="font-medium text-foreground">Simple</span> uses one
-              short description—we fill in the rest.{' '}
+              short description and a preset style—we fill in the rest.{' '}
               <span className="font-medium text-foreground">Advanced</span> gives
               you the full image prompt, preset or custom style, model choice, name,
               traits, and optional reference images.
@@ -448,6 +461,7 @@ export function GeneratorForm({
               setPresetStyleKey={setPresetStyleKey}
               customStylePrompt={customStylePrompt}
               setCustomStylePrompt={setCustomStylePrompt}
+              presetOnly
             />
             <label
               htmlFor={idSimpleDesc}

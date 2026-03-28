@@ -23,7 +23,11 @@ function toGenerationStyleInput(
   customStylePrompt?: string
 ): GenerationStyleInput {
   if (styleMode === 'custom') {
-    return { mode: 'custom', customStylePrompt: customStylePrompt ?? '' }
+    const trimmed = (customStylePrompt ?? '').trim()
+    if (!trimmed) {
+      throw new Error('Custom style prompt is required')
+    }
+    return { mode: 'custom', customStylePrompt: trimmed }
   }
   return { mode: 'preset', styleKey: resolveStyleKey(styleKeyRaw) }
 }
