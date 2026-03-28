@@ -3,7 +3,10 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ChevronLeft, LayoutGrid } from 'lucide-react'
-import { activeProjectIdFromPathname } from '@/lib/projects-path'
+import {
+  activeProjectIdFromPathname,
+  isProjectsDashboardPath,
+} from '@/lib/projects-path'
 import {
   PROJECTS_SIDEBAR_WIDTH_COLLAPSED,
   PROJECTS_SIDEBAR_WIDTH_EXPANDED,
@@ -27,8 +30,7 @@ export function ProjectsSidebar({ projects }: Props) {
   const pathname = usePathname()
   const { collapsed, toggleCollapsed } = useProjectsSidebar()
   const activeProjectId = activeProjectIdFromPathname(pathname)
-  const isProjectsIndex =
-    pathname === '/projects' || pathname === '/projects/'
+  const isAllCharactersActive = isProjectsDashboardPath(pathname)
 
   const widthClass = collapsed
     ? PROJECTS_SIDEBAR_WIDTH_COLLAPSED
@@ -76,11 +78,11 @@ export function ProjectsSidebar({ projects }: Props) {
         {collapsed ? (
           <Link
             href="/projects"
-            title="All projects"
-            aria-label="All projects"
-            aria-current={isProjectsIndex ? 'page' : undefined}
+            title="All characters"
+            aria-label="All characters"
+            aria-current={isAllCharactersActive ? 'page' : undefined}
             className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
-              isProjectsIndex
+              isAllCharactersActive
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
@@ -91,12 +93,12 @@ export function ProjectsSidebar({ projects }: Props) {
           <Link
             href="/projects"
             className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-              isProjectsIndex
+              isAllCharactersActive
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
-            All projects
+            All characters
           </Link>
         )}
 

@@ -67,7 +67,7 @@ const MODEL_OPTIONS: { key: ModelKey; label: string; description: string }[] = [
   { key: 'pro', label: 'Pro', description: 'Highest quality' },
 ]
 
-type PopoverId = 'model' | 'style' | 'refs' | 'character'
+type PopoverId = 'project' | 'model' | 'style' | 'refs' | 'character'
 
 function useClosePopoverOnOutsidePointer(
   openPopover: PopoverId | null,
@@ -121,7 +121,14 @@ function PillButton({
   )
 }
 
-export function GeneratorForm({ projectId }: { projectId: string }) {
+export function GeneratorForm({
+  projectId,
+  projectOptions,
+}: {
+  projectId: string
+  /** When multiple projects (e.g. all-characters view), user picks where new rows are saved */
+  projectOptions?: { id: string; name: string }[]
+}) {
   const router = useRouter()
   const { setGenerating } = useProjectGeneration()
   const projectsSidebar = useProjectsSidebarOptional()
@@ -129,6 +136,7 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
     ? PROJECTS_SIDEBAR_WIDTH_COLLAPSED
     : PROJECTS_SIDEBAR_WIDTH_EXPANDED
   const [loading, setLoading] = useState(false)
+  const [targetProjectId, setTargetProjectId] = useState(projectId)
 
   const [prompt, setPrompt] = useState('')
   const [charName, setCharName] = useState('')
@@ -146,6 +154,7 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
   const [openPopover, setOpenPopover] = useState<PopoverId | null>(null)
   /** Pill + panel for each control — only this subtree is “inside” the open popover. */
   const popoverAnchorRefs = useRef<Record<PopoverId, HTMLDivElement | null>>({
+    project: null,
     model: null,
     style: null,
     refs: null,
@@ -168,6 +177,10 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
       }
     }
   }, [])
+
+  useEffect(() => {
+    setTargetProjectId(projectId)
+  }, [projectId])
 
   useEffect(() => {
     if (!openPopover) return
@@ -243,6 +256,12 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
     return modelKey === 'flash' && styleTab === 'preset' && !charName.trim()
   }
 
+  const showProjectPicker =
+    projectOptions != null && projectOptions.length > 1
+  const activeProjectName =
+    projectOptions?.find((p) => p.id === targetProjectId)?.name ??
+    'Project'
+
   const modelLabel = MODEL_OPTIONS.find((m) => m.key === modelKey)?.label ?? modelKey
   const styleLabel =
     styleTab === 'custom'
@@ -269,7 +288,7 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
             ? `${prompt.trim()}\n\nTraits to reflect in this character: ${traitParts.join(', ')}.`
             : prompt.trim()
         await generateSimpleAction(
-          projectId,
+          targetProjectId,
           description,
           refPayloads,
           'preset',
@@ -292,7 +311,7 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
         const traitParts = [...traits, traitDraft.trim()].filter(Boolean)
         const traitsRaw = traitParts.join(',')
         await generateAdvancedAction(
-          projectId,
+          targetProjectId,
           prompt.trim(),
           charName.trim(),
           traitsRaw,
@@ -383,6 +402,55 @@ export function GeneratorForm({ projectId }: { projectId: string }) {
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {showProjectPicker && (
+            <div
+              className="relative max-w-[min(100%,11rem)]"
+              ref={(el) => {
+                popoverAnchorRefs.current.project = el
+              }}
+            >
+              <PillButton
+                active={openPopover === 'project'}
+                aria-expanded={openPopover === 'project'}
+                aria-haspopup={true}
+                onClick={() => togglePopover('project')}
+              >
+                <span className="truncate">{activeProjectName}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
+              </PillButton>
+              {openPopover === 'project' && (
+                <div
+                  role="dialog"
+                  aria-label="Save to project"
+                  className="absolute bottom-full left-0 z-[60] mb-2 max-h-[min(50vh,18rem)] w-[min(calc(100vw-2rem),18rem)] overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-lg"
+                >
+                  <p className="mb-1.5 px-2 text-xs font-medium text-muted-foreground">
+                    Save to project
+                  </p>
+                  <div className="space-y-0.5">
+                    {projectOptions!.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setTargetProjectId(p.id)
+                          setOpenPopover(null)
+                        }}
+                        className={`flex w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                          targetProjectId === p.id
+                            ? 'border-primary bg-primary/10 text-foreground'
+                            : 'border-transparent text-foreground hover:bg-muted'
+                        }`}
+                      >
+                        <span className="line-clamp-2 font-medium">{p.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div
             className="relative"
             ref={(el) => {

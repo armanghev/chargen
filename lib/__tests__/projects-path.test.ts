@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { activeProjectIdFromPathname } from '@/lib/projects-path'
+import {
+  activeProjectIdFromPathname,
+  isProjectsDashboardPath,
+} from '@/lib/projects-path'
 
 describe('activeProjectIdFromPathname', () => {
   it('returns null for /projects', () => {
@@ -23,3 +26,12 @@ describe('activeProjectIdFromPathname', () => {
     ).toBe('abc-123')
   })
 })
+
+describe('isProjectsDashboardPath', () => {
+  it('is true for /projects only', () => {
+    expect(isProjectsDashboardPath('/projects')).toBe(true)
+    expect(isProjectsDashboardPath('/projects/')).toBe(true)
+    expect(isProjectsDashboardPath('/projects/abc')).toBe(false)
+  })
+})
+

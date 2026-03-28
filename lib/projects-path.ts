@@ -8,3 +8,8 @@ export function activeProjectIdFromPathname(pathname: string): string | null {
   const match = /^\/projects\/([^/]+)/.exec(trimmed)
   return match?.[1] ?? null
 }
+
+export function isProjectsDashboardPath(pathname: string): boolean {
+  const trimmed = pathname.replace(/\/$/, '') || '/'
+  return trimmed === '/projects'
+}
