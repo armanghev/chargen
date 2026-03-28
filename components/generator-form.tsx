@@ -105,8 +105,8 @@ function ReferenceImagesBlock({
             <button
               type="button"
               onClick={() => onRemove(r.id)}
-              className="absolute right-0 top-0 flex min-h-[44px] min-w-[44px] items-start justify-end p-1.5 text-xs text-white hover:opacity-90"
-              aria-label={`Remove reference ${r.file.name?.trim() || i + 1}`}
+              className="absolute right-0 top-0 flex min-h-[44px] min-w-[44px] items-start justify-end p-1.5 text-xs text-white touch-manipulation hover:opacity-90"
+              aria-label={`Remove reference ${r.file.name?.trim() || String(i + 1)}`}
             >
               <span className="flex h-5 w-5 items-center justify-center rounded bg-black/70 hover:bg-black/85">
                 ×
@@ -264,7 +264,7 @@ export function GeneratorForm({
               key={m}
               type="button"
               onClick={() => setMode(m)}
-              className={`flex-1 py-1.5 rounded-md text-sm font-medium transition-colors capitalize ${
+              className={`flex-1 min-h-11 py-2 rounded-md text-sm font-medium transition-colors capitalize touch-manipulation ${
                 mode === m
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground'
@@ -310,7 +310,7 @@ export function GeneratorForm({
                 placeholder="Detailed portrait prompt..."
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor={idCharName}

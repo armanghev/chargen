@@ -29,8 +29,9 @@ export function DeleteProjectButton({
     <button
       type="button"
       onClick={handleDelete}
-      className="p-1.5 rounded text-muted-foreground hover:text-red-600 hover:bg-muted transition-colors"
+      className="inline-flex h-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded text-muted-foreground hover:text-red-600 hover:bg-muted transition-colors touch-manipulation"
       title="Delete project"
+      aria-label={`Delete project ${projectName}`}
     >
       <svg
         className="w-4 h-4"
