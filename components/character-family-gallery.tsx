@@ -125,7 +125,7 @@ export function CharacterFamilyGallery({
   useEffect(() => {
     const id = members[index]?.id
     if (!id) return
-    const path = `/projects/${projectId}/characters/${id}`
+    const path = `/dashboard/${projectId}/characters/${id}`
     if (typeof window === 'undefined') return
     if (window.location.pathname === path) return
     window.history.replaceState(window.history.state, '', path)
@@ -343,12 +343,12 @@ export function CharacterFamilyGallery({
   return (
     <div>
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-        <Link href="/projects" className="hover:text-foreground transition-colors">
+        <Link href="/dashboard" className="hover:text-foreground transition-colors">
           Projects
         </Link>
         <span>/</span>
         <Link
-          href={`/projects/${projectId}`}
+          href={`/dashboard/${projectId}`}
           className="hover:text-foreground transition-colors"
         >
           {projectName}
@@ -466,7 +466,7 @@ export function CharacterFamilyGallery({
               <p className="text-sm text-muted-foreground mt-2">
                 Variant of{' '}
                 <a
-                  href={`/projects/${projectId}/characters/${parent.id}`}
+                  href={`/dashboard/${projectId}/characters/${parent.id}`}
                   className="font-medium text-link underline decoration-link/40 underline-offset-2 hover:text-link-hover hover:decoration-link-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
                   onClick={(e) => {
                     if (
@@ -535,7 +535,7 @@ export function CharacterFamilyGallery({
             isVariant={selected.parentCharacterId != null}
             afterDeleteHref={
               parent
-                ? `/projects/${projectId}/characters/${parent.id}`
+                ? `/dashboard/${projectId}/characters/${parent.id}`
                 : undefined
             }
             deleteDisabled={portraitTransitioning}

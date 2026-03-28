@@ -14,5 +14,5 @@ export default async function GenerateRedirectPage({
   const project = await getProjectById(id, userId)
   if (!project) notFound()
 
-  permanentRedirect(`/projects/${project.id}`)
+  permanentRedirect(`/dashboard/${project.id}`)
 }

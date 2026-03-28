@@ -17,7 +17,7 @@ import {
   type ModelKey,
   type ReferenceImagePayload,
   type StyleKey,
-} from '@/app/(app)/projects/[id]/actions'
+} from '@/app/(app)/dashboard/[id]/actions'
 import {
   DEFAULT_STYLE_KEY,
   STYLE_PRESETS,
@@ -33,7 +33,7 @@ import {
 } from '@/components/projects-sidebar-context'
 
 const MAX_REFERENCE_IMAGES = 3
-/** Must match server `MAX_REFERENCE_BYTES` in projects/[id]/actions.ts */
+/** Must match server `MAX_REFERENCE_BYTES` in dashboard/[id]/actions.ts */
 const MAX_REFERENCE_FILE_BYTES = 2 * 1024 * 1024
 
 type ReferenceItem = { id: string; file: File; previewUrl: string }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { createProjectAction } from '@/app/(app)/projects/actions'
+import { createProjectAction } from '@/app/(app)/dashboard/actions'
 import { toast } from 'sonner'
 
 import { getFocusableIn } from '@/lib/focus-trap'

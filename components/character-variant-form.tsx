@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import {
   createCharacterVariantAction,
   type ModelKey,
-} from '@/app/(app)/projects/[id]/characters/[charId]/actions'
+} from '@/app/(app)/dashboard/[id]/characters/[charId]/actions'
 import {
   STYLE_PRESETS,
   getStylePreset,
@@ -76,7 +76,7 @@ export function CharacterVariantForm({
         styleTab === 'custom' ? customStylePrompt : undefined
       )
       toast.success('Variant created')
-      router.push(`/projects/${projectId}/characters/${result.characterId}`)
+      router.push(`/dashboard/${projectId}/characters/${result.characterId}`)
       router.refresh()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to create variant')

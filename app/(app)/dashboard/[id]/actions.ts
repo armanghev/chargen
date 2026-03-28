@@ -125,7 +125,7 @@ export async function generateSimpleAction(
     r2Key,
     styleKey: storedStyleKey,
   })
-  revalidatePath(`/projects/${projectId}`)
+  revalidatePath(`/dashboard/${projectId}`)
 
   return {
     imageUrl,
@@ -206,7 +206,7 @@ export async function generateAdvancedAction(
     r2Key,
     styleKey: storedStyleKey,
   })
-  revalidatePath(`/projects/${projectId}`)
+  revalidatePath(`/dashboard/${projectId}`)
 
   return {
     imageUrl,

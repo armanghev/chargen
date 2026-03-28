@@ -77,7 +77,7 @@ export function ProjectsSidebar({ projects }: Props) {
       >
         {collapsed ? (
           <Link
-            href="/projects"
+            href="/dashboard"
             title="All characters"
             aria-label="All characters"
             aria-current={isAllCharactersActive ? 'page' : undefined}
@@ -91,7 +91,7 @@ export function ProjectsSidebar({ projects }: Props) {
           </Link>
         ) : (
           <Link
-            href="/projects"
+            href="/dashboard"
             className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
               isAllCharactersActive
                 ? 'bg-primary text-primary-foreground'
@@ -110,7 +110,7 @@ export function ProjectsSidebar({ projects }: Props) {
             return (
               <Link
                 key={p.id}
-                href={`/projects/${p.id}`}
+                href={`/dashboard/${p.id}`}
                 title={p.name}
                 aria-label={p.name}
                 aria-current={active ? 'page' : undefined}
@@ -128,7 +128,7 @@ export function ProjectsSidebar({ projects }: Props) {
           return (
             <Link
               key={p.id}
-              href={`/projects/${p.id}`}
+              href={`/dashboard/${p.id}`}
               className={`rounded-lg px-3 py-2 text-left transition-colors ${
                 active
                   ? 'bg-primary text-primary-foreground'

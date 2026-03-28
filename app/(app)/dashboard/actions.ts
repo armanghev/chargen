@@ -22,7 +22,7 @@ export async function createProjectAction(formData: FormData) {
 
   await ensureClerkUserInDb(userId)
   await createProject(userId, name.trim(), description?.trim() || undefined)
-  revalidatePath('/projects')
+  revalidatePath('/dashboard')
 }
 
 export async function deleteProjectAction(projectId: string) {
@@ -33,5 +33,5 @@ export async function deleteProjectAction(projectId: string) {
   await Promise.all(chars.map((c) => deleteFromR2(c.r2Key)))
 
   await deleteProject(projectId, userId)
-  revalidatePath('/projects')
+  revalidatePath('/dashboard')
 }

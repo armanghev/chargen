@@ -70,7 +70,7 @@ pnpm db:studio       # Drizzle Studio
 
 ## Conventions for changes
 
-- **Server Actions**: Co-located as `actions.ts` next to pages where used (e.g. `app/(app)/projects/.../actions.ts`).
+- **Server Actions**: Co-located as `actions.ts` next to pages where used (e.g. `app/(app)/dashboard/.../actions.ts`).
 - **Server Actions body size**: `next.config.ts` sets `experimental.serverActions.bodySizeLimit` — large payloads must stay justified.
 - **New routes**: If a page should be reachable without login, add it to the public matcher in `proxy.ts` (and ensure API routes enforce auth correctly).
 - **Schema changes**: Edit `db/schema.ts`, run `db:generate`, review `drizzle/` output, then `db:migrate` in appropriate environments.

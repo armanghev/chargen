@@ -154,7 +154,7 @@ export function CharacterCard({
       className="scroll-mt-[max(5rem,env(safe-area-inset-top))]"
     >
       <Link
-        href={`/projects/${projectId}/characters/${id}`}
+        href={`/dashboard/${projectId}/characters/${id}`}
         className="group block bg-card border border-border rounded-xl overflow-hidden hover:border-muted-foreground/30 transition-colors"
       >
         <div className="relative aspect-square overflow-hidden bg-muted">
