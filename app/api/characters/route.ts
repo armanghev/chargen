@@ -16,6 +16,7 @@ export async function GET(req: Request) {
       traits: characters.traits,
       imageUrl: characters.imageUrl,
       modelUsed: characters.modelUsed,
+      styleKey: characters.styleKey,
       projectId: characters.projectId,
       createdAt: characters.createdAt,
     })
