@@ -54,7 +54,7 @@ second line"}`
 
 describe.skipIf(!hasGemini)('buildCharacterMetadata', () => {
   it(
-    'returns name, traits array, and expanded prompt from a description',
+    'returns name and traits from a description (no separate image prompt rewrite)',
     async () => {
       const result = await buildCharacterMetadata(
         'a grumpy old wizard who loves cats',
@@ -62,12 +62,11 @@ describe.skipIf(!hasGemini)('buildCharacterMetadata', () => {
       )
       expect(result).toHaveProperty('name')
       expect(result).toHaveProperty('traits')
-      expect(result).toHaveProperty('imagePrompt')
       expect(Array.isArray(result.traits)).toBe(true)
       expect(result.traits.length).toBeGreaterThanOrEqual(3)
       expect(result.traits.length).toBeLessThanOrEqual(5)
-      expect(typeof result.imagePrompt).toBe('string')
-      expect(result.imagePrompt.length).toBeGreaterThan(50)
+      expect(typeof result.name).toBe('string')
+      expect(result.name.length).toBeGreaterThan(0)
     },
     15000
   )

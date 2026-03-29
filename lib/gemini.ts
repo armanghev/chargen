@@ -28,7 +28,6 @@ const IMAGE_REQUEST_MS = 180_000
 export type CharacterMetadata = {
   name: string
   traits: string[]
-  imagePrompt: string
 }
 
 export type GeneratedCharacter = {
@@ -199,12 +198,14 @@ export async function buildCharacterMetadata(
   const model = genAI.getGenerativeModel({ model: TEXT_MODEL })
   const styleLine = getStylePreset(styleKey).metadataStyleInstruction
 
-  const prompt = `You are a character design assistant. Given a character description, return a JSON object with:
-- "name": a fitting character name (first + last or single name)
-- "traits": array of 3-5 personality trait words (e.g. "curious", "sarcastic", "loyal")
-- "imagePrompt": a detailed image generation prompt (80-120 words) for a portrait of this character, emphasizing face, expression, lighting, and art direction. ${styleLine}
+  const prompt = `You help label generated images. The user will describe a subject — a person, creature, scene, famous artwork, or anything they want pictured.
+Return a JSON object with:
+- "name": a short display name (e.g. work title, character name, or concise label). Stay faithful to what they asked for.
+- "traits": array of 3-5 short tags: for characters use personality/mood cues; for scenes or artworks use visual or thematic descriptors.
 
-Character description: "${description}"
+User description: "${description}"
+
+Visual style that will be applied at render time (for trait hints only): ${styleLine}
 
 Respond ONLY with valid JSON, no markdown.`
 
@@ -254,8 +255,8 @@ export async function generateCharacterImage(
 
   const textInstruction =
     refs.length > 0
-      ? `Using the above ${refs.length === 1 ? 'reference image' : 'reference images'} as guidance for likeness, style, palette, or mood (create an original portrait; do not reproduce third-party IP), generate: ${imagePrompt}`
-      : `Generate a portrait image: ${imagePrompt}`
+      ? `Using the above ${refs.length === 1 ? 'reference image' : 'reference images'} as guidance for likeness, style, palette, or mood (create an original image; do not reproduce third-party IP), generate: ${imagePrompt}`
+      : imagePrompt
 
   parts.push({ text: textInstruction })
 
@@ -294,7 +295,8 @@ export async function generateCharacter(
   const metadataStyleKey =
     style.mode === 'preset' ? style.styleKey : DEFAULT_STYLE_KEY
   const metadata = await buildCharacterMetadata(description, metadataStyleKey)
-  const promptUsed = mergeGenerationFinalImagePrompt(metadata.imagePrompt, style)
+  /** Use the user's words for the image; metadata only supplies name/traits (see buildCharacterMetadata). */
+  const promptUsed = mergeGenerationFinalImagePrompt(description.trim(), style)
   const { imageBuffer, mimeType } = await generateCharacterImage(
     promptUsed,
     modelKey,
