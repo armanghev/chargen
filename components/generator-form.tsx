@@ -248,7 +248,14 @@ export function GeneratorForm({
   useEffect(() => {
     if (!openPopover) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenPopover(null)
+      if (e.key !== 'Escape') return
+      const id = openPopover
+      setOpenPopover(null)
+      queueMicrotask(() => {
+        const shell = popoverAnchorRefs.current[id]
+        const btn = shell?.querySelector('button')
+        if (btn instanceof HTMLButtonElement) btn.focus()
+      })
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -432,6 +439,7 @@ export function GeneratorForm({
       id="project-generation-composer"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 scroll-mt-24"
       aria-label="Generate image"
+      aria-busy={loading}
     >
       <div className="mx-auto flex w-full max-w-[1600px] gap-6 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-0 sm:px-6">
         {/* Spacer matches projects sidebar width (expanded w-60 vs collapsed w-14) + gap-6 to main column. */}
@@ -501,6 +509,7 @@ export function GeneratorForm({
               disabled={enhanceLoading || !prompt.trim()}
               title="Enhance prompt with AI"
               aria-label="Enhance prompt with AI"
+              aria-busy={enhanceLoading}
               className="absolute right-1.5 top-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card/90 text-foreground shadow-sm transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
             >
               {enhanceLoading ? (

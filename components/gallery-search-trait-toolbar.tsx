@@ -34,6 +34,7 @@ export function GallerySearchTraitToolbar({
   const inputRef = useRef<HTMLInputElement>(null)
   const traitFilterShellRef = useRef<HTMLDivElement>(null)
   const traitPopoverSearchRef = useRef<HTMLInputElement>(null)
+  const traitFilterTriggerRef = useRef<HTMLButtonElement>(null)
 
   const [traitPopoverOpen, setTraitPopoverOpen] = useState(false)
   const [traitPopoverSearch, setTraitPopoverSearch] = useState('')
@@ -71,6 +72,7 @@ export function GallerySearchTraitToolbar({
   const closeTraitPopover = useCallback(() => {
     setTraitPopoverOpen(false)
     setTraitPopoverSearch('')
+    queueMicrotask(() => traitFilterTriggerRef.current?.focus())
   }, [])
 
   useEffect(() => {
@@ -143,6 +145,7 @@ export function GallerySearchTraitToolbar({
         {traitsForChips.length > 0 && (
           <div className="relative shrink-0">
             <button
+              ref={traitFilterTriggerRef}
               type="button"
               aria-expanded={traitPopoverOpen}
               aria-haspopup="dialog"

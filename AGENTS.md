@@ -29,6 +29,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **`lib/`** — Shared logic: `gemini.ts`, `r2.ts`, `api-auth.ts`, `ensure-clerk-user.ts`, tests under `lib/__tests__/`.
 - **`public/`** — Static assets (e.g. `public/landing/`).
 - **`proxy.ts`** — Clerk middleware (`clerkMiddleware`, public route matcher). Treat as the auth boundary for HTTP; adjust matchers when adding public routes or API exceptions.
+- **Authenticated workspace** — Primary UI lives under **`app/(app)/dashboard/`** (sidebar + gallery + composer). Legacy **`/projects/**`** URLs redirect to **`/dashboard/**`** via `next.config.ts`.
 
 Path alias: **`@/*`** → project root (`tsconfig.json`).
 

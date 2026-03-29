@@ -3,11 +3,12 @@
 **Branch:** `dashboard-ui-redesign`  
 **Goal:** Replace the current “projects list → project gallery → separate generate page” flow with a **single dashboard**: **projects in a left rail**, **all characters visible** in the main area, **search**, **bottom chat-style generation** (replacing `/projects/[id]/generate`), and **output aspect / ratio** controls.
 
-**Baseline references (current code):**
+**Baseline references (current code on this branch):**
 
 - App shell: `app/(app)/layout.tsx`, `components/nav.tsx`
-- Project gallery: `app/(app)/projects/[id]/page.tsx`, `components/trait-filter.tsx`, `components/project-gallery-empty.tsx`
-- Generation page to retire: `app/(app)/projects/[id]/generate/page.tsx`, `components/generator-form.tsx`, `app/(app)/projects/[id]/generate/actions.ts`
+- Dashboard layout: `app/(app)/dashboard/layout.tsx`, `components/projects-layout-shell.tsx`, `components/projects-sidebar.tsx`
+- Project workspace: `app/(app)/dashboard/[id]/page.tsx`, `components/project-character-gallery.tsx`, `components/gallery-search-trait-toolbar.tsx`, `components/project-gallery-empty.tsx`
+- Generation: bottom `components/generator-form.tsx` + `app/(app)/dashboard/[id]/actions.ts`; legacy URL `app/(app)/dashboard/[id]/generate/page.tsx` redirects to `/dashboard/[id]`; `next.config.ts` redirects `/projects/*` → `/dashboard/*`
 - AI: `lib/gemini.ts`, `lib/character-styles.ts`
 - Auth boundary: `proxy.ts` (update matchers if routes change)
 

@@ -1,5 +1,10 @@
 'use client'
 
+/**
+ * Dashboard shell: project rail + main canvas. Expected keyboard tab order:
+ * top Nav → sidebar (collapse, All characters, projects) → main (search,
+ * trait filter, gallery links) → fixed bottom composer.
+ */
 import type { ReactNode } from 'react'
 import { ProjectsSidebar } from '@/components/projects-sidebar'
 import { ProjectsSidebarProvider } from '@/components/projects-sidebar-context'
