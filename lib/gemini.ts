@@ -147,21 +147,25 @@ export function listAspectRatiosForModel(modelKey: ModelKey): AspectRatioId[] {
 
 const TEXT_MODEL = 'gemini-2.5-flash'
 
-/** REST exposes imageConfig; @google/generative-ai typings may lag — keep cast local. */
+/**
+ * REST exposes imageConfig; @google/generative-ai typings may lag — keep cast local.
+ *
+ * IMPORTANT: `model.generateContent(parts, { generationConfig })` does NOT send config to the API.
+ * The second argument is merged into HTTP/fetch options only. Pass `generationConfig` on the
+ * first-argument request object: `{ contents, generationConfig }`.
+ */
 type ImageOutputGenerationConfig = GenerationConfig & {
   responseModalities?: string[]
   imageConfig?: { aspectRatio?: string }
 }
 
-function imageRequestOptions(
+function imageAspectGenerationConfig(
   aspectRatio: AspectRatioId | undefined
-): { generationConfig: ImageOutputGenerationConfig } | undefined {
+): ImageOutputGenerationConfig | undefined {
   if (!aspectRatio) return undefined
   return {
-    generationConfig: {
-      responseModalities: ['TEXT', 'IMAGE'],
-      imageConfig: { aspectRatio },
-    },
+    responseModalities: ['TEXT', 'IMAGE'],
+    imageConfig: { aspectRatio },
   }
 }
 
@@ -255,11 +259,16 @@ export async function generateCharacterImage(
 
   parts.push({ text: textInstruction })
 
-  const imageOpts = imageRequestOptions(aspectRatio)
-  const result = await model.generateContent(parts, {
-    timeout: IMAGE_REQUEST_MS,
-    ...imageOpts,
-  })
+  const generationConfig = imageAspectGenerationConfig(aspectRatio)
+  const result = generationConfig
+    ? await model.generateContent(
+        {
+          contents: [{ role: 'user', parts }],
+          generationConfig,
+        },
+        { timeout: IMAGE_REQUEST_MS }
+      )
+    : await model.generateContent(parts, { timeout: IMAGE_REQUEST_MS })
 
   const response = result.response
   const responseParts = response.candidates?.[0]?.content?.parts ?? []
