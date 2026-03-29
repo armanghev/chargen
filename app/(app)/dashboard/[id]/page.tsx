@@ -1,8 +1,6 @@
-import { Suspense } from 'react'
 import { auth } from '@clerk/nextjs/server'
 import { redirect, notFound } from 'next/navigation'
 import { getProjectById, getAllCharactersByProject } from '@/db/queries'
-import { GalleryLoadingSkeleton } from '@/components/gallery-loading-skeleton'
 import { ProjectCharacterGallery } from '@/components/project-character-gallery'
 import { GeneratorForm } from '@/components/generator-form'
 import { ProjectGenerationProvider } from '@/components/project-generation-context'
@@ -37,20 +35,18 @@ export default async function ProjectPage({
           id="project-gallery-scroll"
           className="min-h-0 flex-1 overflow-y-auto scroll-pb-[max(7rem,env(safe-area-inset-bottom))] pb-[max(6rem,env(safe-area-inset-bottom))]"
         >
-          <Suspense fallback={<GalleryLoadingSkeleton />}>
-            <ProjectCharacterGallery
-              characters={characters.map((c) => ({
-                id: c.id,
-                projectId: project.id,
-                name: c.name,
-                traits: c.traits,
-                imageUrl: c.imageUrl,
-                createdAt: c.createdAt,
-                isVariant: c.parentCharacterId != null,
-              }))}
-              projectId={project.id}
-            />
-          </Suspense>
+          <ProjectCharacterGallery
+            characters={characters.map((c) => ({
+              id: c.id,
+              projectId: project.id,
+              name: c.name,
+              traits: c.traits,
+              imageUrl: c.imageUrl,
+              createdAt: c.createdAt,
+              isVariant: c.parentCharacterId != null,
+            }))}
+            projectId={project.id}
+          />
         </div>
 
         <GeneratorForm projectId={project.id} />

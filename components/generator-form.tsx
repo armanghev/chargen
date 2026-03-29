@@ -439,7 +439,6 @@ export function GeneratorForm({
       id="project-generation-composer"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 scroll-mt-24"
       aria-label="Generate image"
-      aria-busy={loading}
     >
       <div className="mx-auto flex w-full max-w-[1600px] gap-6 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-0 sm:px-6">
         {/* Spacer matches projects sidebar width (expanded w-60 vs collapsed w-14) + gap-6 to main column. */}
