@@ -544,7 +544,7 @@ export function CharacterFamilyGallery({
           <div className="border border-border rounded-xl p-6 bg-card/80 mb-0.5">
             <h2 className="text-lg font-semibold text-foreground mb-1">Create a variant</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              Variants use the portrait on the left as reference. Switch images to change the
+              Variants use the image on the left as reference. Switch images to change the
               starting point. Use Same, Preset, or Custom output style; the variant prompt is
               required only in Same mode.
             </p>

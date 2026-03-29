@@ -33,7 +33,7 @@ export default async function GeneratePage({
         <span className="text-foreground/90">Generate</span>
       </div>
 
-      <h1 className="text-2xl font-bold text-foreground mb-8">Generate Character</h1>
+      <h1 className="text-2xl font-bold text-foreground mb-8">Generate image</h1>
 
       <GeneratorForm
         projectId={project.id}

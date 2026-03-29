@@ -93,10 +93,10 @@ function GenerationStyleSection({
       </p>
       <p className="text-xs text-muted-foreground mb-1">
         {presetOnly
-          ? 'Choose a preset look for the portrait.'
+          ? 'Choose a preset look for the image.'
           : advancedContext
             ? 'Preset adds fixed rendering hints; Custom appends your style line to the image prompt above.'
-            : 'Choose a preset look or describe a custom style for the portrait.'}
+            : 'Choose a preset look or describe a custom style for the image.'}
       </p>
       {!presetOnly && (
         <div className="flex rounded-lg border border-border bg-muted p-1 gap-0.5 sm:gap-1 mb-3">
@@ -351,7 +351,7 @@ export function GeneratorForm({
           : undefined
       if (mode === 'simple') {
         if (!description.trim()) {
-          toast.error('Enter a description')
+          toast.error('Describe what you want to generate')
           return
         }
         res = await generateSimpleAction(
@@ -364,7 +364,7 @@ export function GeneratorForm({
         )
       } else {
         if (!imagePrompt.trim() || !charName.trim()) {
-          toast.error('Prompt and name are required')
+          toast.error('Image prompt and title are required')
           return
         }
         if (styleTab === 'custom' && !customStylePrompt.trim()) {
@@ -415,8 +415,8 @@ export function GeneratorForm({
               <span className="font-medium text-foreground">Simple</span> uses one
               short description and a preset style—we fill in the rest.{' '}
               <span className="font-medium text-foreground">Advanced</span> gives
-              you the full image prompt, preset or custom style, model choice, name,
-              traits, and optional reference images.
+              you the full image prompt, preset or custom style, model choice, title,
+              tags, and optional reference images.
             </p>
             <div className="mt-3 flex justify-end">
               <button
@@ -457,7 +457,7 @@ export function GeneratorForm({
               htmlFor={idSimpleDesc}
               className="block text-sm text-muted-foreground mb-1"
             >
-              Describe your character
+              Describe your image
             </label>
             <textarea
               id={idSimpleDesc}
@@ -465,7 +465,7 @@ export function GeneratorForm({
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
               className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
-              placeholder="A stoic elven archer with a mysterious past..."
+              placeholder="Scene, character, object, or style — whatever you want pictured…"
             />
             </div>
             <GenerationStyleSection
@@ -495,7 +495,7 @@ export function GeneratorForm({
                 onChange={(e) => setImagePrompt(e.target.value)}
                 rows={4}
                 className="w-full bg-input border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"
-                placeholder="Detailed portrait prompt..."
+                placeholder="Detailed image prompt — subject, composition, lighting…"
               />
             </div>
             <GenerationStyleSection
@@ -515,14 +515,14 @@ export function GeneratorForm({
                   htmlFor={idCharName}
                   className="block text-sm text-muted-foreground mb-1"
                 >
-                  Name
+                  Title
                 </label>
                 <input
                   id={idCharName}
                   value={charName}
                   onChange={(e) => setCharName(e.target.value)}
                   className="h-[42px] min-h-[42px] w-full bg-input border border-border rounded-lg px-3 py-1.5 text-foreground text-sm placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring/40"
-                  placeholder="Aria Voss"
+                  placeholder="e.g. Midnight market"
                 />
               </div>
               <div className="min-w-0">
@@ -530,7 +530,7 @@ export function GeneratorForm({
                   htmlFor={idTraits}
                   className="block text-sm text-muted-foreground mb-1"
                 >
-                  Traits
+                  Tags
                 </label>
                 <div className="flex min-h-[42px] w-full flex-wrap items-center gap-1.5 rounded-lg border border-border bg-input px-2 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring/40">
                   {traits.map((t, i) => (
@@ -547,7 +547,7 @@ export function GeneratorForm({
                           setTraits((prev) => prev.filter((_, j) => j !== i))
                         }
                         className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground -m-2 p-2"
-                        aria-label={`Remove trait ${t}`}
+                        aria-label={`Remove tag ${t}`}
                       >
                         <span className="flex h-5 w-5 items-center justify-center" aria-hidden>
                           ×
@@ -593,7 +593,7 @@ export function GeneratorForm({
                     }}
                     className="min-w-[10ch] flex-1 bg-transparent py-1 text-foreground outline-none placeholder:text-foreground/40"
                     placeholder={
-                      traits.length ? 'Add another…' : 'Type a trait, Enter or comma'
+                      traits.length ? 'Add another…' : 'Type a tag, Enter or comma'
                     }
                   />
                 </div>
@@ -679,7 +679,7 @@ export function GeneratorForm({
               Generating…
             </>
           ) : (
-            'Generate Character'
+            'Generate image'
           )}
         </button>
       </div>
@@ -696,7 +696,7 @@ export function GeneratorForm({
           />
         ) : (
           <div className="aspect-square rounded-xl bg-card/50 border border-border border-dashed flex items-center justify-center text-muted-foreground text-sm">
-            Your character will appear here
+            Your image will appear here
           </div>
         )}
       </div>

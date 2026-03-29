@@ -7,12 +7,12 @@ export const STYLE_PRESETS = [
   {
     id: 'digital',
     label: 'Digital',
-    description: 'Polished digital portrait',
+    description: 'Polished digital painting',
     previewSrc: '/generation-styles/digital.png',
     metadataStyleInstruction:
-      'Style: digital art portrait, detailed, dramatic lighting, neutral background. Emphasize realistic skin and fabric, cinematic rim light.',
+      'Style: digital painting / illustration, detailed, dramatic lighting, clear focal subject. Works for people, creatures, environments, objects, or scenes.',
     imagePromptAffix:
-      'Rendering: high-quality digital painting portrait, detailed, dramatic cinematic lighting, neutral or softly blurred background.',
+      'Rendering: high-quality digital painting, detailed, dramatic cinematic lighting, strong focal read, neutral or softly blurred background where appropriate.',
   },
   {
     id: 'anime',
@@ -20,9 +20,9 @@ export const STYLE_PRESETS = [
     description: 'Cel-shaded anime look',
     previewSrc: '/generation-styles/anime.png',
     metadataStyleInstruction:
-      'Style: anime / cel-shaded illustration, clean line art, expressive eyes, vibrant but balanced colors, soft cel shading, studio anime portrait framing.',
+      'Style: anime / cel-shaded illustration, clean line art, expressive color, soft cel shading — suited to characters, props, or stylized scenes.',
     imagePromptAffix:
-      'Rendering: anime cel-shaded character portrait, clean lines, expressive features, soft gradient shading, neutral background.',
+      'Rendering: anime cel-shaded illustration, clean lines, expressive color, soft gradient shading, readable silhouette.',
   },
   {
     id: 'watercolor',
@@ -30,29 +30,29 @@ export const STYLE_PRESETS = [
     description: 'Soft washes and paper texture',
     previewSrc: '/generation-styles/watercolor.png',
     metadataStyleInstruction:
-      'Style: watercolor painting portrait, soft bleeding edges, visible paper grain, luminous washes, gentle contrast, artistic and painterly.',
+      'Style: watercolor painting, soft bleeding edges, visible paper grain, luminous washes — good for figures, nature, still life, or abstract mood.',
     imagePromptAffix:
-      'Rendering: watercolor portrait, soft washes, subtle paper texture, delicate color blending, light-filled atmosphere.',
+      'Rendering: watercolor illustration, soft washes, subtle paper texture, delicate color blending, light-filled atmosphere.',
   },
   {
     id: 'oil_painting',
     label: 'Oil painting',
-    description: 'Classical impasto portrait',
+    description: 'Classical impasto look',
     previewSrc: '/generation-styles/oil.png',
     metadataStyleInstruction:
-      'Style: classical oil painting portrait, visible brushstrokes, rich impasto, warm chiaroscuro, museum-quality head-and-shoulders composition.',
+      'Style: classical oil painting, visible brushstrokes, rich impasto, warm chiaroscuro — suited to portraits, figures, still life, or landscapes.',
     imagePromptAffix:
-      'Rendering: oil on canvas portrait, textured brushwork, classical lighting, rich tonal depth, painterly finish.',
+      'Rendering: oil on canvas illustration, textured brushwork, classical lighting, rich tonal depth, painterly finish.',
   },
   {
     id: 'pixel_art',
     label: 'Pixel art',
-    description: 'Retro low-res sprite aesthetic',
+    description: 'Retro low-res aesthetic',
     previewSrc: '/generation-styles/pixel.png',
     metadataStyleInstruction:
-      'Style: pixel art portrait, limited color palette, crisp pixel clusters, dithering where appropriate, retro game character bust portrait, readable silhouette.',
+      'Style: pixel art, limited color palette, crisp pixel clusters, dithering where appropriate — characters, items, environments, or UI-friendly sprites.',
     imagePromptAffix:
-      'Rendering: pixel art character portrait, intentional pixel clusters, limited palette, sharp edges, retro 16-bit inspired look.',
+      'Rendering: pixel art illustration, intentional pixel clusters, limited palette, sharp edges, retro 16-bit inspired look.',
   },
   {
     id: 'pencil_sketch',
@@ -60,9 +60,9 @@ export const STYLE_PRESETS = [
     description: 'Graphite line and tone',
     previewSrc: '/generation-styles/pencil.png',
     metadataStyleInstruction:
-      'Style: graphite pencil sketch portrait, expressive hatching and cross-hatching, tonal range from light gray to deep black, paper white highlights, artistic study.',
+      'Style: graphite pencil sketch, expressive hatching and cross-hatching, tonal range from light gray to deep black — studies of people, objects, architecture, or scenes.',
     imagePromptAffix:
-      'Rendering: pencil sketch portrait, graphite shading, fine line work, paper texture, monochrome.',
+      'Rendering: pencil sketch illustration, graphite shading, fine line work, paper texture, monochrome.',
   },
 ] as const
 
