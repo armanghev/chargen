@@ -11,7 +11,13 @@ import {
 } from '@/db/queries'
 import { deleteFromR2, uploadToR2 } from '@/lib/r2'
 import { removeBackgroundFromBuffer } from '@/lib/remove-bg'
-import { generateCharacterVariant, type ModelKey } from '@/lib/gemini'
+import {
+  aspectRatioSupportedForModel,
+  DEFAULT_ASPECT_RATIO_ID,
+  generateCharacterVariant,
+  parseAspectRatioId,
+  type ModelKey,
+} from '@/lib/gemini'
 import {
   resolveStyleKey,
   type VariantStyleMergeInput,
@@ -198,10 +204,18 @@ export async function createCharacterVariantAction(
   modelKey: ModelKey,
   styleMode: 'same' | 'preset' | 'custom',
   styleKeyRaw?: string,
-  customStylePrompt?: string
+  customStylePrompt?: string,
+  aspectRatioRaw?: string
 ): Promise<CreateVariantResult> {
   const { userId } = await auth()
   if (!userId) redirect('/sign-in')
+
+  const aspectRatio = parseAspectRatioId(aspectRatioRaw ?? DEFAULT_ASPECT_RATIO_ID)
+  if (!aspectRatioSupportedForModel(modelKey, aspectRatio)) {
+    throw new Error(
+      'That aspect ratio is not available for the selected model. Pick another ratio or switch model.'
+    )
+  }
 
   if (styleMode === 'same' && !editInstruction.trim()) {
     throw new Error('Describe the changes you want for this variant')
@@ -243,7 +257,8 @@ export async function createCharacterVariantAction(
     editInstruction,
     modelKey,
     baseImage,
-    styleMerge
+    styleMerge,
+    aspectRatio
   )
 
   const storedStyleKey: string | null =

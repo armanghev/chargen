@@ -3,9 +3,12 @@
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import {
+  aspectRatioSupportedForModel,
   buildCharacterMetadata,
+  DEFAULT_ASPECT_RATIO_ID,
   generateCharacter,
   generateCharacterAdvanced,
+  parseAspectRatioId,
   type GenerationStyleInput,
   type ModelKey,
   type ReferenceImageInput,
@@ -95,7 +98,8 @@ export async function generateSimpleAction(
   referencePayloads?: ReferenceImagePayload[],
   styleMode: 'preset' | 'custom' = 'preset',
   styleKeyRaw?: string,
-  customStylePrompt?: string
+  customStylePrompt?: string,
+  aspectRatioRaw?: string
 ): Promise<GenerateResult> {
   const { userId } = await auth()
   if (!userId) redirect('/sign-in')
@@ -103,11 +107,22 @@ export async function generateSimpleAction(
   const project = await getProjectById(projectId, userId)
   if (!project) throw new Error('Project not found')
 
+  const aspectRatio = parseAspectRatioId(aspectRatioRaw ?? DEFAULT_ASPECT_RATIO_ID)
+  if (!aspectRatioSupportedForModel('flash', aspectRatio)) {
+    throw new Error('That aspect ratio is not available for Flash. Pick another ratio.')
+  }
+
   const style = toGenerationStyleInput(styleMode, styleKeyRaw, customStylePrompt)
   const storedStyleKey: string | null =
     styleMode === 'custom' ? null : resolveStyleKey(styleKeyRaw)
   const referenceImages = parseReferencePayloads(referencePayloads)
-  const result = await generateCharacter(description, 'flash', style, referenceImages)
+  const result = await generateCharacter(
+    description,
+    'flash',
+    style,
+    referenceImages,
+    aspectRatio
+  )
 
   const ext = result.mimeType.split('/')[1] ?? 'png'
   const r2Key = `characters/${userId}/${projectId}/draft/${Date.now()}.${ext}`
@@ -148,13 +163,21 @@ export async function generateAdvancedAction(
   referencePayloads?: ReferenceImagePayload[],
   styleMode: 'preset' | 'custom' = 'preset',
   styleKeyRaw?: string,
-  customStylePrompt?: string
+  customStylePrompt?: string,
+  aspectRatioRaw?: string
 ): Promise<GenerateResult> {
   const { userId } = await auth()
   if (!userId) redirect('/sign-in')
 
   const project = await getProjectById(projectId, userId)
   if (!project) throw new Error('Project not found')
+
+  const aspectRatio = parseAspectRatioId(aspectRatioRaw ?? DEFAULT_ASPECT_RATIO_ID)
+  if (!aspectRatioSupportedForModel(modelKey, aspectRatio)) {
+    throw new Error(
+      'That aspect ratio is not available for the selected model. Pick another ratio or switch model.'
+    )
+  }
 
   const style = toGenerationStyleInput(styleMode, styleKeyRaw, customStylePrompt)
   const storedStyleKey: string | null =
@@ -187,7 +210,8 @@ export async function generateAdvancedAction(
     finalTraits,
     modelKey,
     style,
-    referenceImages
+    referenceImages,
+    aspectRatio
   )
 
   const ext = result.mimeType.split('/')[1] ?? 'png'
