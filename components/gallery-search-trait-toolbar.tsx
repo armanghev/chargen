@@ -123,7 +123,7 @@ export function GallerySearchTraitToolbar({
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search by name or trait…"
+            placeholder="Search by title or tag…"
             autoComplete="off"
             className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
@@ -158,7 +158,7 @@ export function GallerySearchTraitToolbar({
               }`}
             >
               <ListFilter className="size-3.5 shrink-0 opacity-70" aria-hidden />
-              Traits
+              Tags
               {activeTraits.length > 0 && (
                 <span className="min-w-[1.25rem] rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-semibold text-primary-foreground">
                   {activeTraits.length}
@@ -169,16 +169,16 @@ export function GallerySearchTraitToolbar({
               <div
                 id={traitPopoverId}
                 role="dialog"
-                aria-label="Filter by trait"
+                aria-label="Filter by tag"
                 className="trait-filter-popover-animate absolute right-0 top-[calc(100%+0.35rem)] z-50 w-[min(100vw-1.25rem,22rem)] origin-top-right rounded-xl border border-border bg-card p-0 shadow-xl ring-1 ring-foreground/[0.04]"
               >
                 <div className="border-b border-border/70 px-3 py-2.5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Refine roster
+                    Refine gallery
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground/90">
                     {traitsInPopover.length === traitsForChips.length
-                      ? `${traitsForChips.length} trait${traitsForChips.length === 1 ? '' : 's'} in view`
+                      ? `${traitsForChips.length} tag${traitsForChips.length === 1 ? '' : 's'} in view`
                       : `${traitsInPopover.length} match${traitsInPopover.length === 1 ? '' : 'es'}`}
                   </p>
                 </div>
@@ -187,7 +187,7 @@ export function GallerySearchTraitToolbar({
                     htmlFor={traitPopoverSearchId}
                     className="sr-only"
                   >
-                    Search traits
+                    Search tags
                   </label>
                   <div className="relative">
                     <Search
@@ -215,8 +215,8 @@ export function GallerySearchTraitToolbar({
                         aria-hidden
                       />
                       <p className="max-w-[14rem] text-xs leading-relaxed text-muted-foreground">
-                        No traits match that filter. Try another term or clear
-                        the field.
+                        No tags match that filter. Try another term or clear the
+                        field.
                       </p>
                     </div>
                   ) : (
@@ -273,7 +273,7 @@ export function GallerySearchTraitToolbar({
                       onClick={() => onClearTraits()}
                       className="h-10 w-full rounded-lg border border-border bg-muted/40 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:border-accent/40 hover:bg-accent/10 hover:text-accent motion-reduce:transition-none"
                     >
-                      Clear all traits
+                      Clear all tags
                     </button>
                   </div>
                 )}

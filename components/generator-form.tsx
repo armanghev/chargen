@@ -250,7 +250,7 @@ export function GeneratorForm({
     })
   }
 
-  /** After a successful run: fresh prompt for the next character. Model/style prefs stay. */
+  /** After a successful run: fresh prompt for the next image. Model/style prefs stay. */
   function resetFormAfterSuccess() {
     setPrompt('')
     setCharName('')
@@ -266,8 +266,8 @@ export function GeneratorForm({
   }
 
   /**
-   * Flash + preset + no manual name → one-shot generation (name/traits from the text model).
-   * User traits are merged into the description; no separate “Character name” required.
+   * Flash + preset + no manual title → one-shot generation (title/tags from the text model).
+   * Optional tags are merged into the description.
    */
   function shouldUseSimplePath(): boolean {
     return modelKey === 'flash' && styleTab === 'preset' && !charName.trim()
@@ -297,13 +297,13 @@ export function GeneratorForm({
 
       if (shouldUseSimplePath()) {
         if (!prompt.trim()) {
-          toast.error('Describe your character')
+          toast.error('Describe what you want to generate')
           return
         }
         const traitParts = [...traits, traitDraft.trim()].filter(Boolean)
         const description =
           traitParts.length > 0
-            ? `${prompt.trim()}\n\nTraits to reflect in this character: ${traitParts.join(', ')}.`
+            ? `${prompt.trim()}\n\nTags or extra direction: ${traitParts.join(', ')}.`
             : prompt.trim()
         await generateSimpleAction(
           targetProjectId,
@@ -357,7 +357,7 @@ export function GeneratorForm({
     <section
       id="project-generation-composer"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 scroll-mt-24"
-      aria-label="Generate character"
+      aria-label="Generate image"
     >
       <div className="mx-auto flex w-full max-w-[1600px] gap-6 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-0 sm:px-6">
         {/* Spacer matches projects sidebar width (expanded w-60 vs collapsed w-14) + gap-6 to main column. */}
@@ -416,7 +416,7 @@ export function GeneratorForm({
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             rows={1}
-            placeholder="Describe the character you imagine…"
+            placeholder="Describe an image to generate — scene, character, object, style…"
             className="min-h-[2.5rem] w-full min-w-0 flex-1 resize-none rounded-xl border border-border bg-input px-3 py-2 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
           />
         </div>
@@ -731,38 +731,39 @@ export function GeneratorForm({
               onClick={() => togglePopover('character')}
             >
               <span className="truncate">
-                {charName.trim() ? charName.trim() : 'Character'}
+                {charName.trim() ? charName.trim() : 'Title & tags'}
               </span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
             </PillButton>
             {openPopover === 'character' && (
               <div
                 role="dialog"
-                aria-label="Character details"
+                aria-label="Title and tags"
                 className="absolute bottom-full left-0 z-[60] mb-2 w-[min(calc(100vw-2rem),19rem)] rounded-xl border border-border bg-card p-3 shadow-lg"
               >
                 <p className="mb-2 text-xs text-muted-foreground">
-                  Required when using Pro, Standard, or custom style. For a quick
-                  portrait with Flash + a preset, leave empty.
+                  Optional for Flash + a preset (we infer a title). Required when
+                  using Pro, Standard, or custom style so advanced generation has a
+                  clear label.
                 </p>
                 <label
                   htmlFor={idCharName}
                   className="mb-1 block text-xs font-medium text-muted-foreground"
                 >
-                  Name
+                  Title
                 </label>
                 <input
                   id={idCharName}
                   value={charName}
                   onChange={(e) => setCharName(e.target.value)}
                   className="mb-3 w-full rounded-lg border border-border bg-input px-2 py-1.5 text-sm text-foreground"
-                  placeholder="Aria Voss"
+                  placeholder="e.g. Midnight market"
                 />
                 <label
                   htmlFor={idTraits}
                   className="mb-1 block text-xs font-medium text-muted-foreground"
                 >
-                  Traits
+                  Tags
                 </label>
                 <div className="flex min-h-[2.5rem] flex-wrap items-center gap-1 rounded-lg border border-border bg-input px-2 py-1">
                   {traits.map((t, i) => (
@@ -817,7 +818,7 @@ export function GeneratorForm({
                       }
                     }}
                     className="min-w-[6ch] flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-                    placeholder={traits.length ? 'Add…' : 'Trait, Enter'}
+                    placeholder={traits.length ? 'Add…' : 'Tag, Enter'}
                   />
                 </div>
               </div>

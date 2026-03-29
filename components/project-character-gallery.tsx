@@ -25,7 +25,7 @@ type Props = {
   projectId: string
 }
 
-/** Renders the full character grid with optional trait chips. Virtualise if projects routinely exceed ~200 cards. */
+/** Renders the full image grid with optional tag filters. Virtualise if projects routinely exceed ~200 cards. */
 export function ProjectCharacterGallery({ characters, projectId }: Props) {
   const searchParams = useSearchParams()
   const pathname = usePathname()
@@ -152,7 +152,7 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
             <div className="mx-auto max-w-sm space-y-4">
               <p className="text-sm text-muted-foreground">
                 No matches for your search. Try a different term or clear the
-                search to see everyone in this project.
+                search to see all images in this project.
               </p>
               <button
                 type="button"
@@ -165,8 +165,8 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
           ) : !hasSearch && activeTraits.length > 0 ? (
             <div className="mx-auto max-w-sm space-y-4">
               <p className="text-sm text-muted-foreground">
-                No characters match these filters. Try removing a trait or clear
-                filters to see everyone in this project.
+                No images match these filters. Try removing a tag or clear filters
+                to see everything in this project.
               </p>
               <button
                 type="button"
@@ -176,15 +176,15 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
                 Clear filters
               </button>
               <p className="text-xs text-muted-foreground">
-                Tip: fewer selected traits means more matches (characters need all
-                selected traits).
+                Tip: fewer selected tags means more matches (images must include
+                every selected tag).
               </p>
             </div>
           ) : hasSearch && activeTraits.length > 0 ? (
             <div className="mx-auto max-w-sm space-y-4">
               <p className="text-sm text-muted-foreground">
-                No characters match your search and selected traits. Try
-                clearing one or both.
+                No images match your search and selected tags. Try clearing one
+                or both.
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 <button
@@ -199,13 +199,13 @@ export function ProjectCharacterGallery({ characters, projectId }: Props) {
                   onClick={() => setActiveTraits([])}
                   className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                 >
-                  Clear trait filters
+                  Clear tag filters
                 </button>
               </div>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              No characters match these traits
+              No images match these tags
             </p>
           )}
         </div>

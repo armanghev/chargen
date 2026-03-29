@@ -31,9 +31,9 @@ export default async function ProjectsPage({
       <div>
         <div className="flex items-center justify-between mb-2">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Characters</h1>
+            <h1 className="text-2xl font-bold text-foreground">Gallery</h1>
             <p className="text-muted-foreground text-sm mt-1">
-              Create a project first, then generate characters from a workspace
+              Create a project first, then generate images from a workspace
             </p>
           </div>
         </div>
@@ -87,10 +87,10 @@ export default async function ProjectsPage({
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-2 shrink-0">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Characters</h1>
+            <h1 className="text-2xl font-bold text-foreground">Gallery</h1>
             <p className="text-muted-foreground text-sm mt-1">
-              All generations across your projects. Generate from here or open
-              a project in the sidebar for its full workspace.
+              All images across your projects. Generate from here or open a project
+              in the sidebar for its full workspace.
             </p>
           </div>
           <CreateProjectModal />

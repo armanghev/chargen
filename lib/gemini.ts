@@ -117,7 +117,7 @@ export const IMAGEN_ASPECT_RATIOS = [
 
 const IMAGEN_ASPECT_RATIO_SET = new Set<string>(IMAGEN_ASPECT_RATIOS)
 
-/** Default when the client omits a value — square portraits. */
+/** Default when the client omits a value — square frame. */
 export const DEFAULT_ASPECT_RATIO_ID: AspectRatioId = '1:1'
 
 /** Validates client/server input; throws so server actions can surface a toast. */
@@ -198,14 +198,14 @@ export async function buildCharacterMetadata(
   const model = genAI.getGenerativeModel({ model: TEXT_MODEL })
   const styleLine = getStylePreset(styleKey).metadataStyleInstruction
 
-  const prompt = `You help label generated images. The user will describe a subject — a person, creature, scene, famous artwork, or anything they want pictured.
+  const prompt = `You label outputs for an image generator. The user describes what they want drawn — people, creatures, places, objects, scenes, art-homages, UI mockups, abstract ideas, anything visual.
 Return a JSON object with:
-- "name": a short display name (e.g. work title, character name, or concise label). Stay faithful to what they asked for.
-- "traits": array of 3-5 short tags: for characters use personality/mood cues; for scenes or artworks use visual or thematic descriptors.
+- "name": a short display title (piece title, subject label, or concise name). Match the user's intent.
+- "traits": array of 3-5 short tags: mood, palette, era, composition, genre, or personality (if it's a character).
 
-User description: "${description}"
+User prompt: "${description}"
 
-Visual style that will be applied at render time (for trait hints only): ${styleLine}
+Rendering style context (for tagging only, not to invent a new subject): ${styleLine}
 
 Respond ONLY with valid JSON, no markdown.`
 
@@ -285,6 +285,7 @@ export async function generateCharacterImage(
   return { imageBuffer, mimeType: imagePart.inlineData.mimeType }
 }
 
+/** Simple path: user description + style → image; text model only fills display name/tags. */
 export async function generateCharacter(
   description: string,
   modelKey: ModelKey,
@@ -295,7 +296,6 @@ export async function generateCharacter(
   const metadataStyleKey =
     style.mode === 'preset' ? style.styleKey : DEFAULT_STYLE_KEY
   const metadata = await buildCharacterMetadata(description, metadataStyleKey)
-  /** Use the user's words for the image; metadata only supplies name/traits (see buildCharacterMetadata). */
   const promptUsed = mergeGenerationFinalImagePrompt(description.trim(), style)
   const { imageBuffer, mimeType } = await generateCharacterImage(
     promptUsed,
@@ -350,9 +350,9 @@ export type VariantMetadata = {
  * instruction so the image prompt stays well-formed.
  */
 export const DEFAULT_VARIANT_EDIT_INSTRUCTION =
-  'No specific edits requested. Preserve the same character identity, pose, expression, and head-and-shoulders framing as the reference portrait. Produce a fresh render that stays faithful to the reference unless a different output style is applied separately.'
+  'No specific edits requested. Preserve the same main subject, layout, and key visual relationships as the reference image. Produce a fresh render faithful to the reference unless output style alone should change.'
 
-/** Expands user edit instructions into a full prompt + updated name/traits for a variant portrait. */
+/** Expands user edit instructions into a full image prompt + labels for a variant based on a reference image. */
 export async function buildVariantMetadata(
   baseName: string,
   baseTraits: string[],
@@ -361,18 +361,18 @@ export async function buildVariantMetadata(
 ): Promise<VariantMetadata> {
   const model = genAI.getGenerativeModel({ model: TEXT_MODEL })
 
-  const prompt = `You are a character design assistant. The user has an existing character portrait and wants a new visual variant.
+  const prompt = `You assist an image-to-image workflow. The user has an existing generated image (any subject: character, scene, object, etc.) and wants a new variant.
 
-Original character name: "${baseName}"
-Original traits (JSON array): ${JSON.stringify(baseTraits)}
-Original image prompt (context): ${JSON.stringify(basePromptUsed)}
+Previous title: "${baseName}"
+Previous tags (JSON array): ${JSON.stringify(baseTraits)}
+Previous full generation prompt (context): ${JSON.stringify(basePromptUsed)}
 
-User's edit instructions for the variant: ${JSON.stringify(editInstruction)}
+User's edit instructions for this variant: ${JSON.stringify(editInstruction)}
 
 Return a JSON object with:
-- "name": a concise display name for this variant (e.g. base name plus a short suffix when helpful)
-- "traits": array of 3-5 personality/visual trait words fitting the variant
-- "imagePrompt": one detailed image generation prompt (80-140 words) for the EDITED portrait. Apply the user's instructions while preserving the same recognizable character identity (face, age, body type, species) unless the edit explicitly changes those. Keep digital portrait framing and style consistent with the original unless the edit says otherwise.
+- "name": concise display name for this variant (e.g. previous title plus a short suffix when helpful)
+- "traits": array of 3-5 short tags fitting the variant (mood, palette, composition, or character cues if applicable)
+- "imagePrompt": one detailed image generation brief (80-140 words) for the EDITED image. Apply the user's edits while keeping the same recognizable subject and structure unless they explicitly ask to change identity, setting, or framing. Match the scope of the original (portrait vs wide scene, etc.) unless the edit says otherwise.
 
 Respond ONLY with valid JSON, no markdown.`
 
@@ -381,7 +381,7 @@ Respond ONLY with valid JSON, no markdown.`
   return parseLlmJson<VariantMetadata>(text)
 }
 
-/** Image-to-image variant: uses the base portrait as the sole reference. Requires Flash or Pro. */
+/** Image-to-image variant: uses the base image as the sole reference. Requires Flash or Pro. */
 export async function generateCharacterVariant(
   baseName: string,
   baseTraits: string[],
@@ -394,7 +394,7 @@ export async function generateCharacterVariant(
 ): Promise<GeneratedCharacter> {
   if (!modelSupportsReferenceImages(modelKey)) {
     throw new Error(
-      'Character variants use the existing portrait as a reference. Choose Flash or Pro (Standard is text-only).'
+      'Variants need the current image as a reference. Choose Flash or Pro (Standard is text-only).'
     )
   }
   const edit =

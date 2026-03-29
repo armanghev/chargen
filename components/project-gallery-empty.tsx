@@ -16,18 +16,18 @@ export function ProjectGalleryEmpty({ projectId }: { projectId: string }) {
       data-project-id={projectId}
     >
       <h2 className="font-serif text-xl font-semibold text-foreground">
-        No characters yet
+        No images yet
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        Generate a character to save it to this project. Everything you create
-        shows up here in your gallery.
+        Generate an image from the composer below to add it to this project. Your
+        gallery lists everything you create here.
       </p>
       <button
         type="button"
         onClick={scrollToComposer}
         className="mt-8 inline-flex px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-sm font-medium transition-colors"
       >
-        Generate your first character
+        Generate your first image
       </button>
     </div>
   )

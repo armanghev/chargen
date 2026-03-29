@@ -34,9 +34,9 @@ export function CharacterVariantForm({
 }: {
   charId: string
   projectId: string
-  /** Style of the portrait you are branching from; updates when you switch the carousel. */
+  /** Style of the image you are branching from; updates when you switch the carousel. */
   defaultStyleKey: StyleKey
-  /** When true, form is inactive (e.g. portrait carousel is mid-transition). */
+  /** When true, form is inactive (e.g. image carousel is mid-transition). */
   disabled?: boolean
 }) {
   const router = useRouter()
@@ -139,7 +139,7 @@ export function CharacterVariantForm({
 
         {styleTab === 'same' && (
           <div className="rounded-lg border border-border bg-card/60 px-3 py-2.5 text-sm text-foreground/90">
-            <span className="text-muted-foreground">Keep this portrait&apos;s look: </span>
+            <span className="text-muted-foreground">Keep this image&apos;s look: </span>
             <span className="font-medium">{samePreset.label}</span>
             <span className="text-muted-foreground"> — {samePreset.description}</span>
           </div>
@@ -151,7 +151,7 @@ export function CharacterVariantForm({
               Choose a style preset
             </p>
             <p className="text-xs text-muted-foreground mb-2">
-              Pick a preset. The reference image still controls character identity.
+              Pick a preset. The reference image still anchors subject and composition.
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {STYLE_PRESETS.map((s: CharacterStylePreset) => (
@@ -215,7 +215,7 @@ export function CharacterVariantForm({
           htmlFor={changesId}
           className="block text-xs text-muted-foreground uppercase tracking-wide mb-2"
         >
-          Variant prompt{' '}
+          Edit instructions{' '}
           {changesRequired ? (
             <span className="normal-case text-destructive font-medium">(required)</span>
           ) : (
@@ -224,8 +224,8 @@ export function CharacterVariantForm({
         </label>
         <p className="text-sm text-muted-foreground mb-2">
           {changesRequired
-            ? 'Describe what should change while keeping the same art style as this portrait.'
-            : 'Describe edits to pose, wardrobe, lighting, mood, etc., or leave empty when only changing output style.'}
+            ? 'Describe what should change while keeping the same output style as this image.'
+            : 'Describe edits to layout, lighting, mood, details, etc., or leave empty when only changing output style.'}
         </p>
         <textarea
           id={changesId}
@@ -249,7 +249,7 @@ export function CharacterVariantForm({
           Model
         </span>
         <p className="text-xs text-muted-foreground mb-2">
-          Variants send your current portrait as a reference image — Flash or Pro only.
+          Variants use your current image as the reference — Flash or Pro only.
         </p>
         <div className="flex flex-wrap gap-2">
           {MODEL_OPTIONS.map((opt) => (
@@ -308,7 +308,7 @@ export function CharacterVariantForm({
         disabled={formLocked}
         className="w-full px-4 py-2.5 bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none text-primary-foreground rounded-lg text-sm font-medium transition-colors"
       >
-        {loading ? 'Generating variant…' : disabled ? 'Switch portrait first…' : 'Generate variant'}
+        {loading ? 'Generating variant…' : disabled ? 'Select an image first…' : 'Generate variant'}
       </button>
     </form>
   )

@@ -1,11 +1,11 @@
-/** Skeleton tile shown in the grid while a character is being generated. */
+/** Skeleton tile shown in the grid while an image is being generated. */
 export function GeneratingCharacterCard() {
   return (
     <div
       id="gallery-generating-slot"
       className="block scroll-mt-[max(5rem,env(safe-area-inset-top))] overflow-hidden rounded-xl border border-border bg-card"
       aria-busy
-      aria-label="Generating character"
+      aria-label="Generating image"
     >
       <div className="relative aspect-square overflow-hidden bg-muted">
         <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-muted via-muted/70 to-muted" />

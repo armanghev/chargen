@@ -30,11 +30,11 @@ function DashboardCharactersEmpty() {
   return (
     <div className="mx-auto max-w-lg rounded-xl border border-border bg-card/80 px-8 py-14 text-center shadow-sm">
       <h2 className="font-serif text-xl font-semibold text-foreground">
-        No characters yet
+        No images yet
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        Open a project from the sidebar to generate your first character.
-        Everything you create appears here across all projects.
+        Open a project from the sidebar to generate your first image. Everything
+        you create appears here across all projects.
       </p>
     </div>
   )
@@ -183,7 +183,7 @@ export function DashboardCharactersExplorer({
             <div className="mx-auto max-w-sm space-y-4">
               <p className="text-sm text-muted-foreground">
                 No matches for your search. Try a different term or clear the
-                search to see more characters.
+                search to see more images.
               </p>
               <button
                 type="button"
@@ -196,8 +196,8 @@ export function DashboardCharactersExplorer({
           ) : !hasSearch && activeTraits.length > 0 ? (
             <div className="mx-auto max-w-sm space-y-4">
               <p className="text-sm text-muted-foreground">
-                No characters match these traits across your projects. Try
-                removing a trait or clear filters.
+                No images match these tags across your projects. Try removing a
+                tag or clear filters.
               </p>
               <button
                 type="button"
@@ -210,14 +210,14 @@ export function DashboardCharactersExplorer({
                 Clear filters
               </button>
               <p className="text-xs text-muted-foreground">
-                Characters must include every selected trait.
+                Images must include every selected tag.
               </p>
             </div>
           ) : hasSearch && activeTraits.length > 0 ? (
             <div className="mx-auto max-w-sm space-y-4">
               <p className="text-sm text-muted-foreground">
-                No characters match your search and selected traits. Try
-                clearing one or both.
+                No images match your search and selected tags. Try clearing one
+                or both.
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 <button
@@ -235,13 +235,13 @@ export function DashboardCharactersExplorer({
                   }}
                   className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                 >
-                  Clear trait filters
+                  Clear tag filters
                 </button>
               </div>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              No characters match these filters.
+              No images match these filters.
             </p>
           )}
         </div>
