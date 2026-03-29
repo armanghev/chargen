@@ -146,6 +146,51 @@ export function listAspectRatiosForModel(modelKey: ModelKey): AspectRatioId[] {
 
 const TEXT_MODEL = 'gemini-2.5-flash'
 
+/** Lightweight model for prompt expansion only (cheaper than 2.5 Flash for full metadata). */
+const PROMPT_ENHANCE_MODEL = 'gemini-2.5-flash'
+const PROMPT_ENHANCE_MS = 45_000
+
+const MAX_PROMPT_ENHANCE_INPUT = 8_000
+const MAX_PROMPT_ENHANCE_OUTPUT = 12_000
+
+/**
+ * Expands a short user sketch into a richer image-generation brief. Plain text only.
+ */
+export async function enhanceImageGenerationPrompt(userPrompt: string): Promise<string> {
+  const trimmed = userPrompt.trim()
+  if (!trimmed) {
+    throw new Error('Prompt is empty')
+  }
+  if (trimmed.length > MAX_PROMPT_ENHANCE_INPUT) {
+    throw new Error(`Prompt must be at most ${MAX_PROMPT_ENHANCE_INPUT} characters`)
+  }
+
+  const model = genAI.getGenerativeModel({ model: PROMPT_ENHANCE_MODEL })
+  const instruction = `You expand short user notes into a single detailed image-generation brief suitable for text-to-image models.
+
+Rules:
+- Preserve the user's subject, intent, and language (if they write in French, respond in French).
+- Add concrete visual detail: composition, lighting, materials, mood, camera or style hints when helpful.
+- Do NOT invent a different subject, add a backstory they didn't imply, or contradict their request.
+- Do NOT use markdown, bullet lists, or code fences. Output plain prose only.
+- Do NOT prefix with phrases like "Here is" or "Enhanced prompt:".
+- Aim for one or two focused paragraphs, under ~800 words.`
+
+  const result = await model.generateContent(
+    `${instruction}\n\nUser prompt to expand:\n${trimmed}`,
+    { timeout: PROMPT_ENHANCE_MS }
+  )
+  let text = result.response.text().trim()
+  text = text.replace(/^```[\w]*\n?/i, '').replace(/\n?```$/i, '').trim()
+  if (!text) {
+    throw new Error('Model returned an empty enhancement')
+  }
+  if (text.length > MAX_PROMPT_ENHANCE_OUTPUT) {
+    text = text.slice(0, MAX_PROMPT_ENHANCE_OUTPUT)
+  }
+  return text
+}
+
 /**
  * REST exposes imageConfig; @google/generative-ai typings may lag — keep cast local.
  *

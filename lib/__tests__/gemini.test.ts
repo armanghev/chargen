@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   aspectRatioSupportedForModel,
   buildCharacterMetadata,
+  enhanceImageGenerationPrompt,
   generateCharacterImage,
   listAspectRatiosForModel,
   parseAspectRatioId,
@@ -49,6 +50,14 @@ second line"}`
     expect(parsed.name).toBe('x')
     expect(parsed.imagePrompt).toContain('first line')
     expect(parsed.imagePrompt).toContain('second line')
+  })
+})
+
+describe('enhanceImageGenerationPrompt', () => {
+  it('rejects empty and oversize input without calling the API', async () => {
+    await expect(enhanceImageGenerationPrompt('')).rejects.toThrow(/empty/i)
+    await expect(enhanceImageGenerationPrompt('   ')).rejects.toThrow(/empty/i)
+    await expect(enhanceImageGenerationPrompt('x'.repeat(8001))).rejects.toThrow(/at most/)
   })
 })
 

@@ -4,14 +4,16 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type MutableRefObject,
 } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChevronDown, Plus, Sparkles } from 'lucide-react'
 import {
+  enhancePromptAction,
   generateSimpleAction,
   generateAdvancedAction,
   type ModelKey,
@@ -160,6 +162,9 @@ export function GeneratorForm({
   referencesRef.current = references
 
   const [openPopover, setOpenPopover] = useState<PopoverId | null>(null)
+  const enhanceDialogRef = useRef<HTMLDialogElement>(null)
+  const [enhanceDraft, setEnhanceDraft] = useState<string | null>(null)
+  const [enhanceLoading, setEnhanceLoading] = useState(false)
   /** Pill + panel for each control — only this subtree is “inside” the open popover. */
   const popoverAnchorRefs = useRef<Record<PopoverId, HTMLDivElement | null>>({
     project: null,
@@ -178,6 +183,16 @@ export function GeneratorForm({
   const idStyleGroup = `${fid}-style`
 
   useClosePopoverOnOutsidePointer(openPopover, popoverAnchorRefs, closePopover)
+
+  useLayoutEffect(() => {
+    const el = enhanceDialogRef.current
+    if (!el) return
+    if (enhanceDraft !== null) {
+      if (!el.open) el.showModal()
+    } else if (el.open) {
+      el.close()
+    }
+  }, [enhanceDraft])
 
   useEffect(() => {
     return () => {
@@ -285,6 +300,34 @@ export function GeneratorForm({
     styleTab === 'custom'
       ? 'Custom style'
       : STYLE_PRESETS.find((s) => s.id === presetStyleKey)?.label ?? 'Style'
+
+  async function handleEnhancePrompt() {
+    const raw = prompt.trim()
+    if (!raw) {
+      toast.error('Add a prompt to enhance')
+      return
+    }
+    setEnhanceLoading(true)
+    try {
+      const { enhanced } = await enhancePromptAction(targetProjectId, raw)
+      setEnhanceDraft(enhanced)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not enhance prompt')
+    } finally {
+      setEnhanceLoading(false)
+    }
+  }
+
+  function applyEnhancedPrompt() {
+    if (enhanceDraft === null) return
+    const next = enhanceDraft.trim()
+    if (!next) {
+      toast.error('Enhanced prompt is empty')
+      return
+    }
+    setPrompt(next)
+    setEnhanceDraft(null)
+  }
 
   async function handleGenerate() {
     setLoading(true)
@@ -411,15 +454,84 @@ export function GeneratorForm({
               <Plus className="h-4 w-4" strokeWidth={2.5} />
             </button>
           </div>
-          <textarea
-            id="project-generation-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            rows={1}
-            placeholder="Describe an image to generate — scene, character, object, style…"
-            className="min-h-[2.5rem] w-full min-w-0 flex-1 resize-none rounded-xl border border-border bg-input px-3 py-2 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
-          />
+          <div className="relative min-w-0 flex-1">
+            <textarea
+              id="project-generation-prompt"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              rows={1}
+              placeholder="Describe an image to generate — scene, character, object, style…"
+              className="min-h-[2.5rem] w-full min-w-0 resize-none rounded-xl border border-border bg-input py-2 pl-3 pr-11 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
+            />
+            <button
+              type="button"
+              onClick={() => void handleEnhancePrompt()}
+              disabled={enhanceLoading || !prompt.trim()}
+              title="Enhance prompt with AI"
+              aria-label="Enhance prompt with AI"
+              className="absolute right-1.5 top-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card/90 text-foreground shadow-sm transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
+            >
+              {enhanceLoading ? (
+                <svg
+                  className="h-4 w-4 animate-spin"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  aria-hidden
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
+                </svg>
+              ) : (
+                <Sparkles className="h-4 w-4" strokeWidth={2} aria-hidden />
+              )}
+            </button>
+          </div>
         </div>
+
+        <dialog
+          ref={enhanceDialogRef}
+          onClose={() => setEnhanceDraft(null)}
+          className="fixed left-[50%] top-[50%] z-100 max-h-[min(85vh,40rem)] w-[min(calc(100vw-2rem),36rem)] translate-x-[-50%] translate-y-[-50%] rounded-2xl border border-border bg-card p-4 text-foreground shadow-xl backdrop:bg-black/50"
+        >
+          <h2 className="font-semibold text-foreground">Enhanced prompt</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Edit if you like, then replace the composer text or cancel to keep your original.
+          </p>
+          <textarea
+            value={enhanceDraft ?? ''}
+            onChange={(e) => setEnhanceDraft(e.target.value)}
+            rows={10}
+            className="mt-3 max-h-[min(50vh,24rem)] w-full resize-y rounded-xl border border-border bg-input px-3 py-2 text-sm leading-relaxed text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
+            aria-label="Enhanced prompt preview"
+          />
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEnhanceDraft(null)}
+              className="rounded-xl border border-border bg-muted/80 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={applyEnhancedPrompt}
+              className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Use this prompt
+            </button>
+          </div>
+        </dialog>
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {showProjectPicker && (

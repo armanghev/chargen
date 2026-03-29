@@ -6,6 +6,7 @@ import {
   aspectRatioSupportedForModel,
   buildCharacterMetadata,
   DEFAULT_ASPECT_RATIO_ID,
+  enhanceImageGenerationPrompt,
   generateCharacter,
   generateCharacterAdvanced,
   parseAspectRatioId,
@@ -90,6 +91,21 @@ export type GenerateResult = {
   promptUsed: string
   modelUsed: string
   characterId: string
+}
+
+/** LLM-expanded prompt; user confirms in the UI before replacing the composer text. */
+export async function enhancePromptAction(
+  projectId: string,
+  prompt: string
+): Promise<{ enhanced: string }> {
+  const { userId } = await auth()
+  if (!userId) redirect('/sign-in')
+
+  const project = await getProjectById(projectId, userId)
+  if (!project) throw new Error('Project not found')
+
+  const enhanced = await enhanceImageGenerationPrompt(prompt)
+  return { enhanced }
 }
 
 export async function generateSimpleAction(
