@@ -21,8 +21,14 @@ export async function createProjectAction(formData: FormData) {
   if (!name?.trim()) throw new Error('Project name is required')
 
   await ensureClerkUserInDb(userId)
-  await createProject(userId, name.trim(), description?.trim() || undefined)
+  const row = await createProject(
+    userId,
+    name.trim(),
+    description?.trim() || undefined
+  )
   revalidatePath('/dashboard')
+  revalidatePath(`/dashboard/${row.id}`)
+  return { projectId: row.id }
 }
 
 export async function deleteProjectAction(projectId: string) {

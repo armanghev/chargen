@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import { createProjectAction } from '@/app/(app)/dashboard/actions'
 import { toast } from 'sonner'
 
@@ -23,17 +25,26 @@ export function CreateProjectModal({
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const nameId = useId()
   const descriptionId = useId()
+  const router = useRouter()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (pending) return
+    const form = e.currentTarget
     setPending(true)
     try {
-      await createProjectAction(new FormData(e.currentTarget))
-      toast.success('Project created')
+      const result = await createProjectAction(new FormData(form))
+      form.reset()
       setOpen(false)
-      e.currentTarget.reset()
-    } catch {
-      toast.error('Failed to create project')
+      toast.success('Project created')
+      if (result?.projectId) {
+        router.push(`/dashboard/${result.projectId}`)
+      }
+    } catch (err) {
+      if (isRedirectError(err)) throw err
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to create project'
+      )
     } finally {
       setPending(false)
     }
