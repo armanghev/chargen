@@ -80,6 +80,67 @@ export function modelSupportsReferenceImages(modelKey: ModelKey): boolean {
   return modelKey === 'flash' || modelKey === 'pro'
 }
 
+/**
+ * Output aspect ratios for Gemini native image models (2.5 Flash Image, 3 Pro Image preview).
+ * Matches the documented set from Google’s Gemini image generation API (e.g. imageConfig.aspectRatio).
+ */
+export const GEMINI_IMAGE_ASPECT_RATIOS = [
+  '1:1',
+  '2:3',
+  '3:2',
+  '3:4',
+  '4:3',
+  '4:5',
+  '5:4',
+  '9:16',
+  '16:9',
+  '21:9',
+] as const
+
+export type AspectRatioId = (typeof GEMINI_IMAGE_ASPECT_RATIOS)[number]
+
+const ASPECT_RATIO_ID_SET = new Set<string>(GEMINI_IMAGE_ASPECT_RATIOS)
+
+/**
+ * Conservative subset for Imagen (`imagen-4.0-generate-001`); expand when docs confirm more enums.
+ */
+export const IMAGEN_ASPECT_RATIOS = [
+  '1:1',
+  '3:4',
+  '4:3',
+  '9:16',
+  '16:9',
+] as const satisfies readonly AspectRatioId[]
+
+const IMAGEN_ASPECT_RATIO_SET = new Set<string>(IMAGEN_ASPECT_RATIOS)
+
+/** Default when the client omits a value — square portraits. */
+export const DEFAULT_ASPECT_RATIO_ID: AspectRatioId = '1:1'
+
+/** Validates client/server input; throws so server actions can surface a toast. */
+export function parseAspectRatioId(raw: string): AspectRatioId {
+  const s = raw.trim()
+  if (!ASPECT_RATIO_ID_SET.has(s)) {
+    throw new Error(`Unsupported aspect ratio: ${raw || '(empty)'}`)
+  }
+  return s as AspectRatioId
+}
+
+export function aspectRatioSupportedForModel(
+  modelKey: ModelKey,
+  ratio: AspectRatioId
+): boolean {
+  if (modelKey === 'standard') return IMAGEN_ASPECT_RATIO_SET.has(ratio)
+  return ASPECT_RATIO_ID_SET.has(ratio)
+}
+
+/** Preserves GEMINI_IMAGE_ASPECT_RATIOS order for stable UI. */
+export function listAspectRatiosForModel(modelKey: ModelKey): AspectRatioId[] {
+  return GEMINI_IMAGE_ASPECT_RATIOS.filter((r) =>
+    aspectRatioSupportedForModel(modelKey, r)
+  )
+}
+
 const TEXT_MODEL = 'gemini-2.5-flash'
 
 /**

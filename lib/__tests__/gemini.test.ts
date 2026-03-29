@@ -1,11 +1,41 @@
 import { describe, it, expect } from 'vitest'
 import {
+  aspectRatioSupportedForModel,
   buildCharacterMetadata,
   generateCharacterImage,
+  listAspectRatiosForModel,
+  parseAspectRatioId,
   parseLlmJson,
 } from '../gemini'
 
 const hasGemini = !!process.env.GEMINI_API_KEY
+
+describe('aspect ratio helpers', () => {
+  it('rejects unknown aspect ratio id', () => {
+    expect(() => parseAspectRatioId('99:1')).toThrow(/Unsupported aspect ratio/)
+    expect(() => parseAspectRatioId('')).toThrow(/Unsupported aspect ratio/)
+  })
+
+  it('parses known ids', () => {
+    expect(parseAspectRatioId(' 16:9 ')).toBe('16:9')
+  })
+
+  it('flash supports wide ratios; standard may exclude ultrawide', () => {
+    expect(aspectRatioSupportedForModel('flash', '1:1')).toBe(true)
+    expect(aspectRatioSupportedForModel('flash', '16:9')).toBe(true)
+    expect(aspectRatioSupportedForModel('flash', '21:9')).toBe(true)
+    expect(aspectRatioSupportedForModel('standard', '1:1')).toBe(true)
+    expect(aspectRatioSupportedForModel('standard', '21:9')).toBe(false)
+    expect(aspectRatioSupportedForModel('pro', '3:4')).toBe(true)
+  })
+
+  it('listAspectRatiosForModel filters to supported set', () => {
+    const std = listAspectRatiosForModel('standard')
+    expect(std).toContain('1:1')
+    expect(std).not.toContain('21:9')
+    expect(listAspectRatiosForModel('flash').length).toBeGreaterThan(std.length)
+  })
+})
 
 describe('parseLlmJson', () => {
   it('repairs literal newlines inside JSON string values (Gemini sometimes emits these)', () => {
