@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import {
@@ -13,6 +13,11 @@ import {
   type CharacterStylePreset,
   type StyleKey,
 } from '@/lib/character-styles'
+import {
+  DEFAULT_ASPECT_RATIO_ID,
+  listAspectRatiosForModel,
+  type AspectRatioId,
+} from '@/lib/gemini'
 
 const MODEL_OPTIONS: { key: ModelKey; label: string; description: string }[] = [
   { key: 'flash', label: 'Flash', description: 'Fast & cheap' },
@@ -43,6 +48,9 @@ export function CharacterVariantForm({
   const [instruction, setInstruction] = useState('')
   const [customStylePrompt, setCustomStylePrompt] = useState('')
   const [modelKey, setModelKey] = useState<ModelKey>('flash')
+  const [aspectRatioId, setAspectRatioId] = useState<AspectRatioId>(
+    DEFAULT_ASPECT_RATIO_ID
+  )
   const [styleTab, setStyleTab] = useState<StyleTab>('same')
   const [presetStyleKey, setPresetStyleKey] = useState<StyleKey>(defaultStyleKey)
   const [loading, setLoading] = useState(false)
@@ -51,10 +59,18 @@ export function CharacterVariantForm({
     setPresetStyleKey(defaultStyleKey)
   }, [defaultStyleKey])
 
+  useEffect(() => {
+    setAspectRatioId((current) => {
+      const allowed = listAspectRatiosForModel(modelKey)
+      if (allowed.includes(current)) return current
+      return allowed[0] ?? DEFAULT_ASPECT_RATIO_ID
+    })
+  }, [modelKey])
+
   const samePreset = getStylePreset(defaultStyleKey)
   const changesRequired = styleTab === 'same'
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (disabled) return
     if (changesRequired && !instruction.trim()) {
@@ -73,7 +89,8 @@ export function CharacterVariantForm({
         modelKey,
         styleTab,
         styleKeyRaw,
-        styleTab === 'custom' ? customStylePrompt : undefined
+        styleTab === 'custom' ? customStylePrompt : undefined,
+        aspectRatioId
       )
       toast.success('Variant created')
       router.push(`/dashboard/${projectId}/characters/${result.characterId}`)
@@ -251,6 +268,36 @@ export function CharacterVariantForm({
               <span className="block text-[10px] font-normal opacity-80">
                 {opt.description}
               </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <span
+          id={`${styleTabGroupId}-aspect`}
+          className="block text-xs text-muted-foreground uppercase tracking-wide mb-2"
+        >
+          Output aspect ratio
+        </span>
+        <div
+          role="group"
+          aria-labelledby={`${styleTabGroupId}-aspect`}
+          className="flex flex-wrap gap-1.5"
+        >
+          {listAspectRatiosForModel(modelKey).map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setAspectRatioId(r)}
+              disabled={formLocked}
+              className={`min-h-9 rounded-lg border px-2.5 py-1.5 text-xs font-medium tabular-nums transition-colors touch-manipulation ${
+                aspectRatioId === r
+                  ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/25'
+                  : 'border-border bg-muted/60 text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground'
+              }`}
+            >
+              {r}
             </button>
           ))}
         </div>

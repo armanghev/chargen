@@ -23,7 +23,12 @@ import {
   STYLE_PRESETS,
   type CharacterStylePreset,
 } from '@/lib/character-styles'
-import { modelSupportsReferenceImages } from '@/lib/gemini'
+import {
+  DEFAULT_ASPECT_RATIO_ID,
+  listAspectRatiosForModel,
+  modelSupportsReferenceImages,
+  type AspectRatioId,
+} from '@/lib/gemini'
 import { useProjectGeneration } from '@/components/project-generation-context'
 import {
   PROJECTS_SIDEBAR_WIDTH_COLLAPSED,
@@ -67,7 +72,7 @@ const MODEL_OPTIONS: { key: ModelKey; label: string; description: string }[] = [
   { key: 'pro', label: 'Pro', description: 'Highest quality' },
 ]
 
-type PopoverId = 'project' | 'model' | 'style' | 'refs' | 'character'
+type PopoverId = 'project' | 'model' | 'aspect' | 'style' | 'refs' | 'character'
 
 function useClosePopoverOnOutsidePointer(
   openPopover: PopoverId | null,
@@ -143,6 +148,9 @@ export function GeneratorForm({
   const [traits, setTraits] = useState<string[]>([])
   const [traitDraft, setTraitDraft] = useState('')
   const [modelKey, setModelKey] = useState<ModelKey>('flash')
+  const [aspectRatioId, setAspectRatioId] = useState<AspectRatioId>(
+    DEFAULT_ASPECT_RATIO_ID
+  )
   const [styleTab, setStyleTab] = useState<'preset' | 'custom'>('preset')
   const [presetStyleKey, setPresetStyleKey] = useState<StyleKey>(DEFAULT_STYLE_KEY)
   const [customStylePrompt, setCustomStylePrompt] = useState('')
@@ -156,6 +164,7 @@ export function GeneratorForm({
   const popoverAnchorRefs = useRef<Record<PopoverId, HTMLDivElement | null>>({
     project: null,
     model: null,
+    aspect: null,
     style: null,
     refs: null,
     character: null,
@@ -181,6 +190,14 @@ export function GeneratorForm({
   useEffect(() => {
     setTargetProjectId(projectId)
   }, [projectId])
+
+  useEffect(() => {
+    setAspectRatioId((current) => {
+      const allowed = listAspectRatiosForModel(modelKey)
+      if (allowed.includes(current)) return current
+      return allowed[0] ?? DEFAULT_ASPECT_RATIO_ID
+    })
+  }, [modelKey])
 
   useEffect(() => {
     if (!openPopover) return
@@ -263,6 +280,7 @@ export function GeneratorForm({
     'Project'
 
   const modelLabel = MODEL_OPTIONS.find((m) => m.key === modelKey)?.label ?? modelKey
+  const aspectOptions = listAspectRatiosForModel(modelKey)
   const styleLabel =
     styleTab === 'custom'
       ? 'Custom style'
@@ -293,7 +311,8 @@ export function GeneratorForm({
           refPayloads,
           'preset',
           presetStyleKey,
-          undefined
+          undefined,
+          aspectRatioId
         )
       } else {
         if (!prompt.trim()) {
@@ -319,7 +338,8 @@ export function GeneratorForm({
           refPayloads,
           styleTab,
           styleTab === 'preset' ? presetStyleKey : undefined,
-          styleTab === 'custom' ? customStylePrompt : undefined
+          styleTab === 'custom' ? customStylePrompt : undefined,
+          aspectRatioId
         )
       }
       resetFormAfterSuccess()
@@ -492,6 +512,53 @@ export function GeneratorForm({
                     >
                       <span className="font-medium">{m.label}</span>
                       <span className="text-xs text-muted-foreground">{m.description}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div
+            className="relative"
+            ref={(el) => {
+              popoverAnchorRefs.current.aspect = el
+            }}
+          >
+            <PillButton
+              active={openPopover === 'aspect'}
+              aria-expanded={openPopover === 'aspect'}
+              aria-haspopup={true}
+              onClick={() => togglePopover('aspect')}
+            >
+              <span className="truncate">{aspectRatioId}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
+            </PillButton>
+            {openPopover === 'aspect' && (
+              <div
+                role="dialog"
+                aria-label="Output aspect ratio"
+                className="absolute bottom-full left-0 z-[60] mb-2 max-h-[min(50vh,18rem)] w-[min(calc(100vw-2rem),14rem)] overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-lg"
+              >
+                <p className="mb-1.5 px-2 text-xs font-medium text-muted-foreground">
+                  Output aspect ratio
+                </p>
+                <div className="space-y-0.5">
+                  {aspectOptions.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => {
+                        setAspectRatioId(r)
+                        setOpenPopover(null)
+                      }}
+                      className={`flex w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                        aspectRatioId === r
+                          ? 'border-primary bg-primary/10 text-foreground'
+                          : 'border-transparent text-foreground hover:bg-muted'
+                      }`}
+                    >
+                      <span className="font-medium tabular-nums">{r}</span>
                     </button>
                   ))}
                 </div>
