@@ -1,4 +1,8 @@
-import { GoogleGenerativeAI, type Part } from '@google/generative-ai'
+import {
+  GoogleGenerativeAI,
+  type GenerationConfig,
+  type Part,
+} from '@google/generative-ai'
 import {
   getStylePreset,
   mergeGenerationFinalImagePrompt,
@@ -24,7 +28,6 @@ const IMAGE_REQUEST_MS = 180_000
 export type CharacterMetadata = {
   name: string
   traits: string[]
-  imagePrompt: string
 }
 
 export type GeneratedCharacter = {
@@ -80,7 +83,135 @@ export function modelSupportsReferenceImages(modelKey: ModelKey): boolean {
   return modelKey === 'flash' || modelKey === 'pro'
 }
 
+/**
+ * Output aspect ratios for Gemini native image models (2.5 Flash Image, 3 Pro Image preview).
+ * Matches the documented set from Google’s Gemini image generation API (e.g. imageConfig.aspectRatio).
+ */
+export const GEMINI_IMAGE_ASPECT_RATIOS = [
+  '1:1',
+  '2:3',
+  '3:2',
+  '3:4',
+  '4:3',
+  '4:5',
+  '5:4',
+  '9:16',
+  '16:9',
+  '21:9',
+] as const
+
+export type AspectRatioId = (typeof GEMINI_IMAGE_ASPECT_RATIOS)[number]
+
+const ASPECT_RATIO_ID_SET = new Set<string>(GEMINI_IMAGE_ASPECT_RATIOS)
+
+/**
+ * Conservative subset for Imagen (`imagen-4.0-generate-001`); expand when docs confirm more enums.
+ */
+export const IMAGEN_ASPECT_RATIOS = [
+  '1:1',
+  '3:4',
+  '4:3',
+  '9:16',
+  '16:9',
+] as const satisfies readonly AspectRatioId[]
+
+const IMAGEN_ASPECT_RATIO_SET = new Set<string>(IMAGEN_ASPECT_RATIOS)
+
+/** Default when the client omits a value — square frame. */
+export const DEFAULT_ASPECT_RATIO_ID: AspectRatioId = '1:1'
+
+/** Validates client/server input; throws so server actions can surface a toast. */
+export function parseAspectRatioId(raw: string): AspectRatioId {
+  const s = raw.trim()
+  if (!ASPECT_RATIO_ID_SET.has(s)) {
+    throw new Error(`Unsupported aspect ratio: ${raw || '(empty)'}`)
+  }
+  return s as AspectRatioId
+}
+
+export function aspectRatioSupportedForModel(
+  modelKey: ModelKey,
+  ratio: AspectRatioId
+): boolean {
+  if (modelKey === 'standard') return IMAGEN_ASPECT_RATIO_SET.has(ratio)
+  return ASPECT_RATIO_ID_SET.has(ratio)
+}
+
+/** Preserves GEMINI_IMAGE_ASPECT_RATIOS order for stable UI. */
+export function listAspectRatiosForModel(modelKey: ModelKey): AspectRatioId[] {
+  return GEMINI_IMAGE_ASPECT_RATIOS.filter((r) =>
+    aspectRatioSupportedForModel(modelKey, r)
+  )
+}
+
 const TEXT_MODEL = 'gemini-2.5-flash'
+
+/** Lightweight model for prompt expansion only (cheaper than 2.5 Flash for full metadata). */
+const PROMPT_ENHANCE_MODEL = 'gemini-2.5-flash'
+const PROMPT_ENHANCE_MS = 45_000
+
+const MAX_PROMPT_ENHANCE_INPUT = 8_000
+const MAX_PROMPT_ENHANCE_OUTPUT = 12_000
+
+/**
+ * Expands a short user sketch into a richer image-generation brief. Plain text only.
+ */
+export async function enhanceImageGenerationPrompt(userPrompt: string): Promise<string> {
+  const trimmed = userPrompt.trim()
+  if (!trimmed) {
+    throw new Error('Prompt is empty')
+  }
+  if (trimmed.length > MAX_PROMPT_ENHANCE_INPUT) {
+    throw new Error(`Prompt must be at most ${MAX_PROMPT_ENHANCE_INPUT} characters`)
+  }
+
+  const model = genAI.getGenerativeModel({ model: PROMPT_ENHANCE_MODEL })
+  const instruction = `You expand short user notes into a single detailed image-generation brief suitable for text-to-image models.
+
+Rules:
+- Preserve the user's subject, intent, and language (if they write in French, respond in French).
+- Add concrete visual detail: composition, lighting, materials, mood, camera or style hints when helpful.
+- Do NOT invent a different subject, add a backstory they didn't imply, or contradict their request.
+- Do NOT use markdown, bullet lists, or code fences. Output plain prose only.
+- Do NOT prefix with phrases like "Here is" or "Enhanced prompt:".
+- Aim for one or two focused paragraphs, under ~800 words.`
+
+  const result = await model.generateContent(
+    `${instruction}\n\nUser prompt to expand:\n${trimmed}`,
+    { timeout: PROMPT_ENHANCE_MS }
+  )
+  let text = result.response.text().trim()
+  text = text.replace(/^```[\w]*\n?/i, '').replace(/\n?```$/i, '').trim()
+  if (!text) {
+    throw new Error('Model returned an empty enhancement')
+  }
+  if (text.length > MAX_PROMPT_ENHANCE_OUTPUT) {
+    text = text.slice(0, MAX_PROMPT_ENHANCE_OUTPUT)
+  }
+  return text
+}
+
+/**
+ * REST exposes imageConfig; @google/generative-ai typings may lag — keep cast local.
+ *
+ * IMPORTANT: `model.generateContent(parts, { generationConfig })` does NOT send config to the API.
+ * The second argument is merged into HTTP/fetch options only. Pass `generationConfig` on the
+ * first-argument request object: `{ contents, generationConfig }`.
+ */
+type ImageOutputGenerationConfig = GenerationConfig & {
+  responseModalities?: string[]
+  imageConfig?: { aspectRatio?: string }
+}
+
+function imageAspectGenerationConfig(
+  aspectRatio: AspectRatioId | undefined
+): ImageOutputGenerationConfig | undefined {
+  if (!aspectRatio) return undefined
+  return {
+    responseModalities: ['TEXT', 'IMAGE'],
+    imageConfig: { aspectRatio },
+  }
+}
 
 /**
  * Gemini sometimes returns JSON with literal newlines / control chars inside string values.
@@ -112,14 +243,14 @@ export async function buildCharacterMetadata(
   const model = genAI.getGenerativeModel({ model: TEXT_MODEL })
   const styleLine = getStylePreset(styleKey).metadataStyleInstruction
 
-  const prompt = `You help label generated images. The user describes what they want pictured — people, creatures, places, objects, scenes, art homages, or anything visual.
-
+  const prompt = `You label outputs for an image generator. The user describes what they want drawn — people, creatures, places, objects, scenes, art-homages, UI mockups, abstract ideas, anything visual.
 Return a JSON object with:
-- "name": a short display title (subject name, piece title, or concise label). Match the user's intent.
-- "traits": array of 3-5 short tags (mood, palette, era, composition, genre — or personality if it's a character).
-- "imagePrompt": a detailed image generation brief (80-120 words): subject, composition, lighting, and art direction. ${styleLine}
+- "name": a short display title (piece title, subject label, or concise name). Match the user's intent.
+- "traits": array of 3-5 short tags: mood, palette, era, composition, genre, or personality (if it's a character).
 
-User description: "${description}"
+User prompt: "${description}"
+
+Rendering style context (for tagging only, not to invent a new subject): ${styleLine}
 
 Respond ONLY with valid JSON, no markdown.`
 
@@ -131,7 +262,8 @@ Respond ONLY with valid JSON, no markdown.`
 export async function generateCharacterImage(
   imagePrompt: string,
   modelKey: ModelKey,
-  referenceImages?: ReferenceImageInput[]
+  referenceImages?: ReferenceImageInput[],
+  aspectRatio?: AspectRatioId
 ): Promise<{ imageBuffer: Buffer; mimeType: string }> {
   const modelId = MODELS[modelKey]
   const refs = referenceImages?.filter((r) => r?.dataBase64) ?? []
@@ -169,11 +301,20 @@ export async function generateCharacterImage(
   const textInstruction =
     refs.length > 0
       ? `Using the above ${refs.length === 1 ? 'reference image' : 'reference images'} as guidance for likeness, style, palette, or mood (create an original image; do not reproduce third-party IP), generate: ${imagePrompt}`
-      : `Generate an image: ${imagePrompt}`
+      : imagePrompt
 
   parts.push({ text: textInstruction })
 
-  const result = await model.generateContent(parts, { timeout: IMAGE_REQUEST_MS })
+  const generationConfig = imageAspectGenerationConfig(aspectRatio)
+  const result = generationConfig
+    ? await model.generateContent(
+        {
+          contents: [{ role: 'user', parts }],
+          generationConfig,
+        },
+        { timeout: IMAGE_REQUEST_MS }
+      )
+    : await model.generateContent(parts, { timeout: IMAGE_REQUEST_MS })
 
   const response = result.response
   const responseParts = response.candidates?.[0]?.content?.parts ?? []
@@ -189,20 +330,23 @@ export async function generateCharacterImage(
   return { imageBuffer, mimeType: imagePart.inlineData.mimeType }
 }
 
+/** Simple path: user description + style → image; text model only fills display name/tags. */
 export async function generateCharacter(
   description: string,
   modelKey: ModelKey,
   style: GenerationStyleInput,
-  referenceImages?: ReferenceImageInput[]
+  referenceImages?: ReferenceImageInput[],
+  aspectRatio?: AspectRatioId
 ): Promise<GeneratedCharacter> {
   const metadataStyleKey =
     style.mode === 'preset' ? style.styleKey : DEFAULT_STYLE_KEY
   const metadata = await buildCharacterMetadata(description, metadataStyleKey)
-  const promptUsed = mergeGenerationFinalImagePrompt(metadata.imagePrompt, style)
+  const promptUsed = mergeGenerationFinalImagePrompt(description.trim(), style)
   const { imageBuffer, mimeType } = await generateCharacterImage(
     promptUsed,
     modelKey,
-    referenceImages
+    referenceImages,
+    aspectRatio
   )
   return {
     imageBuffer,
@@ -220,13 +364,15 @@ export async function generateCharacterAdvanced(
   traits: string[],
   modelKey: ModelKey,
   style: GenerationStyleInput,
-  referenceImages?: ReferenceImageInput[]
+  referenceImages?: ReferenceImageInput[],
+  aspectRatio?: AspectRatioId
 ): Promise<GeneratedCharacter> {
   const promptUsed = mergeGenerationFinalImagePrompt(imagePrompt, style)
   const { imageBuffer, mimeType } = await generateCharacterImage(
     promptUsed,
     modelKey,
-    referenceImages
+    referenceImages,
+    aspectRatio
   )
   return {
     imageBuffer,
@@ -288,7 +434,8 @@ export async function generateCharacterVariant(
   editInstruction: string,
   modelKey: ModelKey,
   baseImage: ReferenceImageInput,
-  styleMerge: VariantStyleMergeInput
+  styleMerge: VariantStyleMergeInput,
+  aspectRatio?: AspectRatioId
 ): Promise<GeneratedCharacter> {
   if (!modelSupportsReferenceImages(modelKey)) {
     throw new Error(
@@ -307,7 +454,8 @@ export async function generateCharacterVariant(
   const { imageBuffer, mimeType } = await generateCharacterImage(
     promptUsed,
     modelKey,
-    [baseImage]
+    [baseImage],
+    aspectRatio
   )
   return {
     imageBuffer,

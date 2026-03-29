@@ -2,7 +2,7 @@
 
 CharGen is a web app for generating AI character sheets: a portrait image plus a name and personality traits, organized into **projects**. Users sign in with [Clerk](https://clerk.com), generate images with **Google Gemini** (and Imagen where configured), store files on **Cloudflare R2**, and persist metadata in **Neon Postgres** via **Drizzle ORM**.
 
-Anonymous visitors see a marketing landing page; signed-in users use `/projects` and the generator.
+Anonymous visitors see a marketing landing page; signed-in users use `/dashboard` and the generator.
 
 ## Stack
 

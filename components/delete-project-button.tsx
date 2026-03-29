@@ -1,6 +1,6 @@
 'use client'
 
-import { deleteProjectAction } from '@/app/(app)/projects/actions'
+import { deleteProjectAction } from '@/app/(app)/dashboard/actions'
 import { toast } from 'sonner'
 
 export function DeleteProjectButton({

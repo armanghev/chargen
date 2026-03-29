@@ -8,7 +8,7 @@ import {
   deleteCharacterAction,
   deleteVariantCharacterAction,
   previewRemoveBackgroundAction,
-} from '@/app/(app)/projects/[id]/characters/[charId]/actions'
+} from '@/app/(app)/dashboard/[id]/characters/[charId]/actions'
 import { DeleteCharacterConfirmModal } from '@/components/delete-character-confirm-modal'
 import { RemoveBackgroundConfirmModal } from '@/components/remove-background-confirm-modal'
 
@@ -59,7 +59,7 @@ export function CharacterActions({
       }
       setDeleteModalOpen(false)
       toast.success(isVariant ? 'Variant deleted' : 'Character deleted')
-      router.push(afterDeleteHref ?? `/projects/${projectId}`)
+      router.push(afterDeleteHref ?? `/dashboard/${projectId}`)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : isVariant ? 'Failed to delete variant' : 'Failed to delete character')
     } finally {

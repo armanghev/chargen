@@ -1,4 +1,4 @@
-import { eq, and, desc, inArray, sql, isNull } from 'drizzle-orm'
+import { eq, and, desc, inArray, sql, isNull, or, lt } from 'drizzle-orm'
 import {
   db,
   projects,
@@ -68,6 +68,17 @@ export async function getCharactersByProject(projectId: string, userId: string) 
         eq(characters.userId, userId),
         isNull(characters.parentCharacterId)
       )
+    )
+    .orderBy(desc(characters.createdAt))
+}
+
+/** All character rows for the project (roots and variants), newest first. */
+export async function getAllCharactersByProject(projectId: string, userId: string) {
+  return db
+    .select()
+    .from(characters)
+    .where(
+      and(eq(characters.projectId, projectId), eq(characters.userId, userId))
     )
     .orderBy(desc(characters.createdAt))
 }
@@ -222,6 +233,95 @@ export async function getAllCharactersByUser(userId: string) {
     .from(characters)
     .where(eq(characters.userId, userId))
     .orderBy(desc(characters.createdAt))
+}
+
+export type DashboardCharacterCursor = { createdAt: Date; id: string }
+
+function dashboardRowMatchesSearchSql(q: string) {
+  const n = q.trim().toLowerCase()
+  if (!n) return null
+  return sql`(
+    strpos(lower(${characters.name}), ${n}) > 0
+    OR EXISTS (
+      SELECT 1 FROM jsonb_array_elements_text(${characters.traits}) AS x
+      WHERE strpos(lower(x::text), ${n}) > 0
+    )
+  )`
+}
+
+/** Newest first; stable tie-break on id. Pass `limit + 1` to detect a next page. */
+export async function getCharactersDashboardPage(
+  userId: string,
+  opts: {
+    projectId?: string
+    limit: number
+    cursor?: DashboardCharacterCursor | null
+    /** Substring match on name or any trait (same rules as client filter) */
+    searchQuery?: string
+    /** Exact trait strings; character must include every selected trait */
+    traitFilters?: string[]
+  }
+) {
+  const conditions = [eq(characters.userId, userId)]
+  if (opts.projectId) {
+    conditions.push(eq(characters.projectId, opts.projectId))
+  }
+
+  const searchFr = dashboardRowMatchesSearchSql(opts.searchQuery ?? '')
+  if (searchFr) {
+    conditions.push(searchFr)
+  }
+
+  for (const t of opts.traitFilters ?? []) {
+    const trimmed = t.trim()
+    if (!trimmed) continue
+    conditions.push(
+      sql`${characters.traits} @> ${JSON.stringify([trimmed])}::jsonb`
+    )
+  }
+
+  if (opts.cursor) {
+    const c = opts.cursor
+    conditions.push(
+      or(
+        lt(characters.createdAt, c.createdAt),
+        and(eq(characters.createdAt, c.createdAt), lt(characters.id, c.id))
+      )!
+    )
+  }
+
+  return db
+    .select()
+    .from(characters)
+    .where(and(...conditions))
+    .orderBy(desc(characters.createdAt), desc(characters.id))
+    .limit(opts.limit)
+}
+
+/**
+ * Distinct trait strings among this user’s characters that match `searchQuery`
+ * (name or trait substring). Used for the all-characters trait picker.
+ */
+export async function listDashboardTraitsForUser(
+  userId: string,
+  searchQueryRaw: string
+) {
+  const searchFr = dashboardRowMatchesSearchSql(searchQueryRaw)
+  const rowWhere = searchFr
+    ? and(eq(characters.userId, userId), searchFr)
+    : eq(characters.userId, userId)
+
+  const result = await db.execute(
+    sql`SELECT DISTINCT traits_col AS trait
+        FROM ${characters}
+        CROSS JOIN LATERAL jsonb_array_elements_text(${characters.traits}) AS traits_col
+        WHERE ${rowWhere}
+        ORDER BY 1
+        LIMIT 400`
+  )
+
+  const rows = result.rows as { trait: string }[]
+  return rows.map((r) => r.trait).filter(Boolean)
 }
 
 export async function listUserApiKeysWithScope(userId: string) {

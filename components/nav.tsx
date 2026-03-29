@@ -5,7 +5,7 @@ export function Nav() {
   return (
     <nav className="border-b border-border bg-[color-mix(in_oklab,var(--card)_88%,transparent)] backdrop-blur-sm px-6 py-3 flex items-center justify-between">
       <div className="flex items-center gap-6">
-        <Link href="/projects" className="text-foreground font-bold tracking-tight">
+        <Link href="/dashboard" className="text-foreground font-bold tracking-tight">
           CharGen
         </Link>
         <Link

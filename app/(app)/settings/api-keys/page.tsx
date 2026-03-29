@@ -16,7 +16,7 @@ export default async function ApiKeysPage() {
   ])
 
   return (
-    <div>
+    <div className="max-w-6xl mx-auto">
       <h1 className="text-2xl font-bold text-foreground mb-2">API keys</h1>
       <p className="text-muted-foreground text-sm mb-8">
         Programmatic access to the CharGen API. Each key is private to your account

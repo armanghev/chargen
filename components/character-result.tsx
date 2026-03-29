@@ -4,8 +4,8 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
-import type { GenerateResult } from '@/app/(app)/projects/[id]/generate/actions'
-import { removeBackgroundAction } from '@/app/(app)/projects/[id]/characters/[charId]/actions'
+import type { GenerateResult } from '@/app/(app)/dashboard/[id]/actions'
+import { removeBackgroundAction } from '@/app/(app)/dashboard/[id]/characters/[charId]/actions'
 
 type Props = {
   result: GenerateResult
@@ -83,7 +83,7 @@ export function CharacterResult({
       )}
 
       <Link
-        href={`/projects/${projectId}/characters/${result.characterId}`}
+        href={`/dashboard/${projectId}/characters/${result.characterId}`}
         className="block w-full py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-sm font-medium text-center transition-colors"
       >
         Open character

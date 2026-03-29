@@ -125,7 +125,7 @@ export function CharacterFamilyGallery({
   useEffect(() => {
     const id = members[index]?.id
     if (!id) return
-    const path = `/projects/${projectId}/characters/${id}`
+    const path = `/dashboard/${projectId}/characters/${id}`
     if (typeof window === 'undefined') return
     if (window.location.pathname === path) return
     window.history.replaceState(window.history.state, '', path)
@@ -343,12 +343,12 @@ export function CharacterFamilyGallery({
   return (
     <div>
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-        <Link href="/projects" className="hover:text-foreground transition-colors">
+        <Link href="/dashboard" className="hover:text-foreground transition-colors">
           Projects
         </Link>
         <span>/</span>
         <Link
-          href={`/projects/${projectId}`}
+          href={`/dashboard/${projectId}`}
           className="hover:text-foreground transition-colors"
         >
           {projectName}
@@ -363,95 +363,98 @@ export function CharacterFamilyGallery({
         ref={layoutRef}
         className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start lg:items-stretch lg:min-h-0 lg:h-[calc(100dvh-11rem)]"
       >
-        <div className="flex items-start justify-center min-h-0 lg:min-h-0 lg:h-full">
+        {/* Outer: lg:h-full so % height resolves. Inner: aspect-square needs a definite axis — w-auto+h-auto collapses (only absolute kids). Mobile: w-full; lg: h-full + w-auto so side = min(column w,h). */}
+        <div className="flex min-h-0 min-w-0 w-full items-center justify-center lg:h-full lg:min-h-0">
           <div
             ref={galleryRef}
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerCancel}
-            className="relative aspect-square w-full max-h-full rounded-2xl overflow-hidden bg-muted touch-pan-y border-2 border-border"
+            className="relative aspect-square w-full max-w-full min-h-0 min-w-0 shrink-0 overflow-hidden rounded-2xl bg-transparent touch-pan-y border-2 border-border lg:h-full lg:w-auto lg:max-w-full"
           >
-          {slide && !prefersReducedMotion ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <div
-                className="absolute inset-0 z-0"
-                style={{
-                  transform: outgoingTransform,
-                  ...transitionStyle,
-                }}
-                onTransitionEnd={(e) => {
-                  if (e.propertyName !== 'transform') return
-                  onSlideTransitionEnd()
-                }}
-              >
+            {slide && !prefersReducedMotion ? (
+              <>
+                <div
+                  className="absolute inset-0 z-0 flex items-center justify-center"
+                  style={{
+                    transform: outgoingTransform,
+                    ...transitionStyle,
+                  }}
+                  onTransitionEnd={(e) => {
+                    if (e.propertyName !== 'transform') return
+                    onSlideTransitionEnd()
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={members[slide.from]!.imageUrl}
+                    alt={members[slide.from]!.name}
+                    onLoad={onMainPortraitLoad}
+                    className="max-h-full max-w-full h-auto w-auto object-contain pointer-events-none select-none"
+                  />
+                </div>
+                <div
+                  className="absolute inset-0 z-1 flex items-center justify-center"
+                  style={{
+                    transform: incomingTransform,
+                    ...transitionStyle,
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={members[slide.to]!.imageUrl}
+                    alt={members[slide.to]!.name}
+                    onLoad={onMainPortraitLoad}
+                    className="max-h-full max-w-full h-auto w-auto object-contain pointer-events-none select-none"
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={members[slide.from]!.imageUrl}
-                  alt={members[slide.from]!.name}
+                  key={selected.id}
+                  src={selected.imageUrl}
+                  alt={selected.name}
                   onLoad={onMainPortraitLoad}
-                  className="w-full h-full object-cover pointer-events-none select-none"
+                  fetchPriority="high"
+                  className="max-h-full max-w-full h-auto w-auto object-contain pointer-events-none select-none"
                 />
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <div
-                className="absolute inset-0 z-1"
-                style={{
-                  transform: incomingTransform,
-                  ...transitionStyle,
-                }}
-              >
-                <img
-                  src={members[slide.to]!.imageUrl}
-                  alt={members[slide.to]!.name}
-                  onLoad={onMainPortraitLoad}
-                  className="w-full h-full object-cover pointer-events-none select-none"
-                />
-              </div>
-            </>
-          ) : (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              key={selected.id}
-              src={selected.imageUrl}
-              alt={selected.name}
-              onLoad={onMainPortraitLoad}
-              fetchPriority="high"
-              className="w-full h-full object-cover pointer-events-none select-none"
-            />
-          )}
+            )}
 
-          {hasNav && (
-            <>
-              <button
-                type="button"
-                onClick={goPrev}
-                disabled={!!slide}
-                className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white border border-white/15 hover:bg-black/75 transition-colors shadow-lg disabled:opacity-40 disabled:pointer-events-none"
-                aria-label="Previous portrait (loops)"
-              >
-                <span className="text-lg leading-none" aria-hidden>
-                  <ChevronLeft className="w-4 h-4" />
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={goNext}
-                disabled={!!slide}
-                className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white border border-white/15 hover:bg-black/75 transition-colors shadow-lg disabled:opacity-40 disabled:pointer-events-none"
-                aria-label="Next portrait (loops)"
-              >
-                <span className="text-lg leading-none" aria-hidden>
-                  <ChevronRight className="w-4 h-4" />
-                </span>
-              </button>
-              <div
-                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-black/55 text-xs text-neutral-200 border border-white/10 tabular-nums"
-                title="Drag horizontally or use buttons; wraps from last to first"
-              >
-                {index + 1} / {total}
-              </div>
-            </>
-          )}
+            {hasNav && (
+              <>
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  disabled={!!slide}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white border border-white/15 hover:bg-black/75 transition-colors shadow-lg disabled:opacity-40 disabled:pointer-events-none"
+                  aria-label="Previous portrait (loops)"
+                >
+                  <span className="text-lg leading-none" aria-hidden>
+                    <ChevronLeft className="w-4 h-4" />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  disabled={!!slide}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white border border-white/15 hover:bg-black/75 transition-colors shadow-lg disabled:opacity-40 disabled:pointer-events-none"
+                  aria-label="Next portrait (loops)"
+                >
+                  <span className="text-lg leading-none" aria-hidden>
+                    <ChevronRight className="w-4 h-4" />
+                  </span>
+                </button>
+                <div
+                  className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-black/55 text-xs text-neutral-200 border border-white/10 tabular-nums pointer-events-none"
+                  title="Drag horizontally or use buttons; wraps from last to first"
+                >
+                  {index + 1} / {total}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -466,7 +469,7 @@ export function CharacterFamilyGallery({
               <p className="text-sm text-muted-foreground mt-2">
                 Variant of{' '}
                 <a
-                  href={`/projects/${projectId}/characters/${parent.id}`}
+                  href={`/dashboard/${projectId}/characters/${parent.id}`}
                   className="font-medium text-link underline decoration-link/40 underline-offset-2 hover:text-link-hover hover:decoration-link-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
                   onClick={(e) => {
                     if (
@@ -535,7 +538,7 @@ export function CharacterFamilyGallery({
             isVariant={selected.parentCharacterId != null}
             afterDeleteHref={
               parent
-                ? `/projects/${projectId}/characters/${parent.id}`
+                ? `/dashboard/${projectId}/characters/${parent.id}`
                 : undefined
             }
             deleteDisabled={portraitTransitioning}

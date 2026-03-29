@@ -1,11 +1,42 @@
 import { describe, it, expect } from 'vitest'
 import {
+  aspectRatioSupportedForModel,
   buildCharacterMetadata,
+  enhanceImageGenerationPrompt,
   generateCharacterImage,
+  listAspectRatiosForModel,
+  parseAspectRatioId,
   parseLlmJson,
 } from '../gemini'
 
 const hasGemini = !!process.env.GEMINI_API_KEY
+
+describe('aspect ratio helpers', () => {
+  it('rejects unknown aspect ratio id', () => {
+    expect(() => parseAspectRatioId('99:1')).toThrow(/Unsupported aspect ratio/)
+    expect(() => parseAspectRatioId('')).toThrow(/Unsupported aspect ratio/)
+  })
+
+  it('parses known ids', () => {
+    expect(parseAspectRatioId(' 16:9 ')).toBe('16:9')
+  })
+
+  it('flash supports wide ratios; standard may exclude ultrawide', () => {
+    expect(aspectRatioSupportedForModel('flash', '1:1')).toBe(true)
+    expect(aspectRatioSupportedForModel('flash', '16:9')).toBe(true)
+    expect(aspectRatioSupportedForModel('flash', '21:9')).toBe(true)
+    expect(aspectRatioSupportedForModel('standard', '1:1')).toBe(true)
+    expect(aspectRatioSupportedForModel('standard', '21:9')).toBe(false)
+    expect(aspectRatioSupportedForModel('pro', '3:4')).toBe(true)
+  })
+
+  it('listAspectRatiosForModel filters to supported set', () => {
+    const std = listAspectRatiosForModel('standard')
+    expect(std).toContain('1:1')
+    expect(std).not.toContain('21:9')
+    expect(listAspectRatiosForModel('flash').length).toBeGreaterThan(std.length)
+  })
+})
 
 describe('parseLlmJson', () => {
   it('repairs literal newlines inside JSON string values (Gemini sometimes emits these)', () => {
@@ -22,9 +53,17 @@ second line"}`
   })
 })
 
+describe('enhanceImageGenerationPrompt', () => {
+  it('rejects empty and oversize input without calling the API', async () => {
+    await expect(enhanceImageGenerationPrompt('')).rejects.toThrow(/empty/i)
+    await expect(enhanceImageGenerationPrompt('   ')).rejects.toThrow(/empty/i)
+    await expect(enhanceImageGenerationPrompt('x'.repeat(8001))).rejects.toThrow(/at most/)
+  })
+})
+
 describe.skipIf(!hasGemini)('buildCharacterMetadata', () => {
   it(
-    'returns name, traits array, and expanded prompt from a description',
+    'returns name and traits from a description (no separate image prompt rewrite)',
     async () => {
       const result = await buildCharacterMetadata(
         'a grumpy old wizard who loves cats',
@@ -32,12 +71,11 @@ describe.skipIf(!hasGemini)('buildCharacterMetadata', () => {
       )
       expect(result).toHaveProperty('name')
       expect(result).toHaveProperty('traits')
-      expect(result).toHaveProperty('imagePrompt')
       expect(Array.isArray(result.traits)).toBe(true)
       expect(result.traits.length).toBeGreaterThanOrEqual(3)
       expect(result.traits.length).toBeLessThanOrEqual(5)
-      expect(typeof result.imagePrompt).toBe('string')
-      expect(result.imagePrompt.length).toBeGreaterThan(50)
+      expect(typeof result.name).toBe('string')
+      expect(result.name.length).toBeGreaterThan(0)
     },
     15000
   )

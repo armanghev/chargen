@@ -29,6 +29,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **`lib/`** — Shared logic: `gemini.ts`, `r2.ts`, `api-auth.ts`, `ensure-clerk-user.ts`, tests under `lib/__tests__/`.
 - **`public/`** — Static assets (e.g. `public/landing/`).
 - **`proxy.ts`** — Clerk middleware (`clerkMiddleware`, public route matcher). Treat as the auth boundary for HTTP; adjust matchers when adding public routes or API exceptions.
+- **Authenticated workspace** — Primary UI lives under **`app/(app)/dashboard/`** (sidebar + gallery + composer). Legacy **`/projects/**`** URLs redirect to **`/dashboard/**`** via `next.config.ts`.
 
 Path alias: **`@/*`** → project root (`tsconfig.json`).
 
@@ -70,7 +71,7 @@ pnpm db:studio       # Drizzle Studio
 
 ## Conventions for changes
 
-- **Server Actions**: Co-located as `actions.ts` next to pages where used (e.g. `app/(app)/projects/.../actions.ts`).
+- **Server Actions**: Co-located as `actions.ts` next to pages where used (e.g. `app/(app)/dashboard/.../actions.ts`).
 - **Server Actions body size**: `next.config.ts` sets `experimental.serverActions.bodySizeLimit` — large payloads must stay justified.
 - **New routes**: If a page should be reachable without login, add it to the public matcher in `proxy.ts` (and ensure API routes enforce auth correctly).
 - **Schema changes**: Edit `db/schema.ts`, run `db:generate`, review `drizzle/` output, then `db:migrate` in appropriate environments.
