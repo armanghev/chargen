@@ -43,6 +43,11 @@ const MAX_REFERENCE_IMAGES = 3
 /** Must match server `MAX_REFERENCE_BYTES` in dashboard/[id]/actions.ts */
 const MAX_REFERENCE_FILE_BYTES = 2 * 1024 * 1024
 
+/** ~min-h-10 (2.5rem); keep in sync with textarea min-height class */
+const PROMPT_TEXTAREA_MIN_PX = 40
+/** Cap growth so the fixed composer does not cover the whole viewport */
+const PROMPT_TEXTAREA_MAX_PX = 320
+
 type ReferenceItem = { id: string; file: File; previewUrl: string }
 
 function readFileAsDataURL(file: File): Promise<string> {
@@ -158,6 +163,7 @@ export function GeneratorForm({
   const [customStylePrompt, setCustomStylePrompt] = useState('')
   const [references, setReferences] = useState<ReferenceItem[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const promptTextareaRef = useRef<HTMLTextAreaElement>(null)
   const referencesRef = useRef(references)
   referencesRef.current = references
 
@@ -193,6 +199,31 @@ export function GeneratorForm({
       el.close()
     }
   }, [enhanceDraft])
+
+  const syncPromptTextareaHeight = useCallback(() => {
+    const el = promptTextareaRef.current
+    if (!el) return
+    const maxPx = Math.min(
+      PROMPT_TEXTAREA_MAX_PX,
+      typeof window !== 'undefined' ? window.innerHeight * 0.35 : PROMPT_TEXTAREA_MAX_PX
+    )
+    el.style.height = 'auto'
+    const natural = el.scrollHeight
+    const target = Math.max(natural, PROMPT_TEXTAREA_MIN_PX)
+    const capped = Math.min(target, maxPx)
+    el.style.height = `${capped}px`
+    el.style.overflowY = target > maxPx ? 'auto' : 'hidden'
+  }, [])
+
+  useLayoutEffect(() => {
+    syncPromptTextareaHeight()
+  }, [prompt, syncPromptTextareaHeight])
+
+  useEffect(() => {
+    const onResize = () => syncPromptTextareaHeight()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [syncPromptTextareaHeight])
 
   useEffect(() => {
     return () => {
@@ -456,12 +487,13 @@ export function GeneratorForm({
           </div>
           <div className="relative min-w-0 flex-1">
             <textarea
+              ref={promptTextareaRef}
               id="project-generation-prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={1}
               placeholder="Describe an image to generate — scene, character, object, style…"
-              className="min-h-[2.5rem] w-full min-w-0 resize-none rounded-xl border border-border bg-input py-2 pl-3 pr-11 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
+              className="min-h-10 w-full min-w-0 resize-none overflow-x-hidden rounded-xl border border-border bg-input py-2 pl-3 pr-11 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
             />
             <button
               type="button"
