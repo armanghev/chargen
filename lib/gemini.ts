@@ -1,4 +1,8 @@
-import { GoogleGenerativeAI, type Part } from '@google/generative-ai'
+import {
+  GoogleGenerativeAI,
+  type GenerationConfig,
+  type Part,
+} from '@google/generative-ai'
 import {
   getStylePreset,
   mergeGenerationFinalImagePrompt,
@@ -143,6 +147,24 @@ export function listAspectRatiosForModel(modelKey: ModelKey): AspectRatioId[] {
 
 const TEXT_MODEL = 'gemini-2.5-flash'
 
+/** REST exposes imageConfig; @google/generative-ai typings may lag — keep cast local. */
+type ImageOutputGenerationConfig = GenerationConfig & {
+  responseModalities?: string[]
+  imageConfig?: { aspectRatio?: string }
+}
+
+function imageRequestOptions(
+  aspectRatio: AspectRatioId | undefined
+): { generationConfig: ImageOutputGenerationConfig } | undefined {
+  if (!aspectRatio) return undefined
+  return {
+    generationConfig: {
+      responseModalities: ['TEXT', 'IMAGE'],
+      imageConfig: { aspectRatio },
+    },
+  }
+}
+
 /**
  * Gemini sometimes returns JSON with literal newlines / control chars inside string values.
  * JSON.parse rejects those; replacing U+0000–U+001F with spaces fixes the common case.
@@ -190,7 +212,8 @@ Respond ONLY with valid JSON, no markdown.`
 export async function generateCharacterImage(
   imagePrompt: string,
   modelKey: ModelKey,
-  referenceImages?: ReferenceImageInput[]
+  referenceImages?: ReferenceImageInput[],
+  aspectRatio?: AspectRatioId
 ): Promise<{ imageBuffer: Buffer; mimeType: string }> {
   const modelId = MODELS[modelKey]
   const refs = referenceImages?.filter((r) => r?.dataBase64) ?? []
@@ -232,7 +255,11 @@ export async function generateCharacterImage(
 
   parts.push({ text: textInstruction })
 
-  const result = await model.generateContent(parts, { timeout: IMAGE_REQUEST_MS })
+  const imageOpts = imageRequestOptions(aspectRatio)
+  const result = await model.generateContent(parts, {
+    timeout: IMAGE_REQUEST_MS,
+    ...imageOpts,
+  })
 
   const response = result.response
   const responseParts = response.candidates?.[0]?.content?.parts ?? []
@@ -252,7 +279,8 @@ export async function generateCharacter(
   description: string,
   modelKey: ModelKey,
   style: GenerationStyleInput,
-  referenceImages?: ReferenceImageInput[]
+  referenceImages?: ReferenceImageInput[],
+  aspectRatio?: AspectRatioId
 ): Promise<GeneratedCharacter> {
   const metadataStyleKey =
     style.mode === 'preset' ? style.styleKey : DEFAULT_STYLE_KEY
@@ -261,7 +289,8 @@ export async function generateCharacter(
   const { imageBuffer, mimeType } = await generateCharacterImage(
     promptUsed,
     modelKey,
-    referenceImages
+    referenceImages,
+    aspectRatio
   )
   return {
     imageBuffer,
@@ -279,13 +308,15 @@ export async function generateCharacterAdvanced(
   traits: string[],
   modelKey: ModelKey,
   style: GenerationStyleInput,
-  referenceImages?: ReferenceImageInput[]
+  referenceImages?: ReferenceImageInput[],
+  aspectRatio?: AspectRatioId
 ): Promise<GeneratedCharacter> {
   const promptUsed = mergeGenerationFinalImagePrompt(imagePrompt, style)
   const { imageBuffer, mimeType } = await generateCharacterImage(
     promptUsed,
     modelKey,
-    referenceImages
+    referenceImages,
+    aspectRatio
   )
   return {
     imageBuffer,
@@ -347,7 +378,8 @@ export async function generateCharacterVariant(
   editInstruction: string,
   modelKey: ModelKey,
   baseImage: ReferenceImageInput,
-  styleMerge: VariantStyleMergeInput
+  styleMerge: VariantStyleMergeInput,
+  aspectRatio?: AspectRatioId
 ): Promise<GeneratedCharacter> {
   if (!modelSupportsReferenceImages(modelKey)) {
     throw new Error(
@@ -366,7 +398,8 @@ export async function generateCharacterVariant(
   const { imageBuffer, mimeType } = await generateCharacterImage(
     promptUsed,
     modelKey,
-    [baseImage]
+    [baseImage],
+    aspectRatio
   )
   return {
     imageBuffer,
